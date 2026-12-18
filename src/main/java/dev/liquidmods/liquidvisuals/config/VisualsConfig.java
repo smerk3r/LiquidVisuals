@@ -31,6 +31,7 @@ public final class VisualsConfig {
     public static boolean showPing = true;
     public static boolean showFps = true;
     public static boolean showBrand = true;
+    public static boolean autoSprint = false;
     public static float particleDensity = 0.65f;
 
     // Each HUD widget has its own saved position.
@@ -65,6 +66,7 @@ public final class VisualsConfig {
             showPing = bool("showPing", showPing);
             showFps = bool("showFps", showFps);
             showBrand = bool("showBrand", showBrand);
+            autoSprint = bool("autoSprint", autoSprint);
             particleDensity = Math.max(0.1f, Math.min(1.0f, number("particleDensity", 0.65f)));
             brandX = integer("brandX", 8); brandY = integer("brandY", 8);
             fpsX = integer("fpsX", 8); fpsY = integer("fpsY", 32);
@@ -116,6 +118,7 @@ public final class VisualsConfig {
         VALUES.setProperty("showPing", Boolean.toString(showPing));
         VALUES.setProperty("showFps", Boolean.toString(showFps));
         VALUES.setProperty("showBrand", Boolean.toString(showBrand));
+        VALUES.setProperty("autoSprint", Boolean.toString(autoSprint));
         VALUES.setProperty("particleDensity", Float.toString(particleDensity));
         VALUES.setProperty("brandX", Integer.toString(brandX)); VALUES.setProperty("brandY", Integer.toString(brandY));
         VALUES.setProperty("fpsX", Integer.toString(fpsX)); VALUES.setProperty("fpsY", Integer.toString(fpsY));
