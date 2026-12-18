@@ -31,6 +31,8 @@ public final class VisualsConfig {
     public static boolean showPing = true;
     public static boolean showFps = true;
     public static float particleDensity = 0.65f;
+    public static int hudX = 8;
+    public static int hudY = 8;
 
     private VisualsConfig() {}
 
@@ -85,6 +87,8 @@ public final class VisualsConfig {
         VALUES.setProperty("showPing", Boolean.toString(showPing));
         VALUES.setProperty("showFps", Boolean.toString(showFps));
         VALUES.setProperty("particleDensity", Float.toString(particleDensity));
+        VALUES.setProperty("hudX", Integer.toString(hudX));
+        VALUES.setProperty("hudY", Integer.toString(hudY));
         try {
             Files.createDirectories(FILE.getParent());
             try (OutputStream output = Files.newOutputStream(FILE)) {
