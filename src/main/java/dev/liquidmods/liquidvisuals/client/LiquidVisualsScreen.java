@@ -2,19 +2,25 @@ package dev.liquidmods.liquidvisuals.client;
 
 import dev.liquidmods.liquidvisuals.config.VisualsConfig;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 public final class LiquidVisualsScreen extends Screen {
+    private static final int PURPLE = 0xFFB69AFF;
+    private static final int PANEL = 0xE9111422;
+    private static final int CARD = 0xC91D2233;
+    private static final int CARD_HOVER = 0xEF292D43;
+    private static final String[] TABS = {"Visuals", "Movement", "Player FX", "Performance", "Interface"};
+    private int selectedTab;
     private int panelX, panelY, panelW, panelH;
-    private String searchText = "";
-    private EditBox searchBox;
+    private int contentX, contentY, contentW;
+    private List<Option> visibleOptions = List.of();
 
     public LiquidVisualsScreen() {
         super(Component.literal("LiquidVisuals"));
@@ -22,122 +28,63 @@ public final class LiquidVisualsScreen extends Screen {
 
     @Override
     protected void init() {
-        clearWidgets();
-        panelW = Math.min(940, width - 24);
-        panelH = Math.min(440, height - 20);
+        panelW = Math.min(850, width - 24);
+        panelH = Math.min(500, height - 24);
         panelX = (width - panelW) / 2;
         panelY = (height - panelH) / 2;
-
-        int gap = 9;
-        int side = 18;
-        int columnW = (panelW - side * 2 - gap * 4) / 5;
-        int top = panelY + 82;
-        int rowY = top + 31;
-        int rowH = 25;
-        int rowGap = 5;
-
-        String[] titles = {"VISUALS", "MOVEMENT FX", "PLAYER FX", "PERFORMANCE", "INTERFACE"};
-        for (int i = 0; i < titles.length; i++) {
-            int x = panelX + side + i * (columnW + gap);
-            addColumnBackground(x, top, columnW, panelH - 164);
-            // The title is drawn in render() to keep the cards visually aligned.
-        }
-
-        int x0 = panelX + side;
-        int x1 = x0 + columnW + gap;
-        int x2 = x1 + columnW + gap;
-        int x3 = x2 + columnW + gap;
-        int x4 = x3 + columnW + gap;
-
-        addToggle(x0, rowY, columnW, rowH, "Sky particles", () -> VisualsConfig.skyParticles, v -> VisualsConfig.skyParticles = v);
-        addToggle(x0, rowY + (rowH + rowGap), columnW, rowH, "Landing ring", () -> VisualsConfig.landingRing, v -> VisualsConfig.landingRing = v);
-        addToggle(x0, rowY + 2 * (rowH + rowGap), columnW, rowH, "Water bubbles", () -> VisualsConfig.waterBubbles, v -> VisualsConfig.waterBubbles = v);
-        addToggle(x0, rowY + 3 * (rowH + rowGap), columnW, rowH, "Orbit runes", () -> VisualsConfig.orbitingRunes, v -> VisualsConfig.orbitingRunes = v);
-        addToggle(x0, rowY + 4 * (rowH + rowGap), columnW, rowH, "Player aura", () -> VisualsConfig.playerAura, v -> VisualsConfig.playerAura = v);
-
-        addToggle(x1, rowY, columnW, rowH, "Jump burst", () -> VisualsConfig.jumpBurst, v -> VisualsConfig.jumpBurst = v);
-        addToggle(x1, rowY + (rowH + rowGap), columnW, rowH, "Walking trail", () -> VisualsConfig.walkingTrail, v -> VisualsConfig.walkingTrail = v);
-        addToggle(x1, rowY + 2 * (rowH + rowGap), columnW, rowH, "Sprint sparks", () -> VisualsConfig.sprintTrail, v -> VisualsConfig.sprintTrail = v);
-        addToggle(x1, rowY + 3 * (rowH + rowGap), columnW, rowH, "Sneak dust", () -> VisualsConfig.sneakDust, v -> VisualsConfig.sneakDust = v);
-
-        addToggle(x2, rowY, columnW, rowH, "Aura particles", () -> VisualsConfig.playerAura, v -> VisualsConfig.playerAura = v);
-        addToggle(x2, rowY + (rowH + rowGap), columnW, rowH, "Orbiting runes", () -> VisualsConfig.orbitingRunes, v -> VisualsConfig.orbitingRunes = v);
-        addToggle(x2, rowY + 2 * (rowH + rowGap), columnW, rowH, "Reduced motion", () -> VisualsConfig.reducedMotion, v -> VisualsConfig.reducedMotion = v);
-        addToggle(x2, rowY + 3 * (rowH + rowGap), columnW, rowH, "Armor status", () -> VisualsConfig.showArmor, v -> VisualsConfig.showArmor = v);
-
-        addToggle(x3, rowY, columnW, rowH, "Low performance", () -> VisualsConfig.lowPerformance, v -> VisualsConfig.lowPerformance = v);
-        addRenderableWidget(Button.builder(Component.literal("Particle density: " + Math.round(VisualsConfig.particleDensity * 100) + "%"), b -> {
-            VisualsConfig.particleDensity += 0.25f;
-            if (VisualsConfig.particleDensity > 1.0f) VisualsConfig.particleDensity = 0.25f;
-            b.setMessage(Component.literal("Particle density: " + Math.round(VisualsConfig.particleDensity * 100) + "%"));
-            VisualsConfig.save();
-            LiquidVisualsClient.playClick();
-        }).bounds(x3, rowY + rowH + rowGap, columnW, rowH).build());
-        addRenderableWidget(Button.builder(Component.literal("Preset: Balanced"), b -> applyPreset(0))
-                .bounds(x3, rowY + 2 * (rowH + rowGap), columnW, rowH).build());
-
-        addToggle(x4, rowY, columnW, rowH, "GUI sounds", () -> VisualsConfig.guiSounds, v -> VisualsConfig.guiSounds = v);
-        addRenderableWidget(Button.builder(Component.literal("Default settings"), b -> applyPreset(0))
-                .bounds(x4, rowY + rowH + rowGap, columnW, rowH).build());
-        addRenderableWidget(Button.builder(Component.literal("Visual preset"), b -> applyPreset(1))
-                .bounds(x4, rowY + 2 * (rowH + rowGap), columnW, rowH).build());
-        addRenderableWidget(Button.builder(Component.literal("FPS preset"), b -> applyPreset(2))
-                .bounds(x4, rowY + 3 * (rowH + rowGap), columnW, rowH).build());
-        addToggle(x4, rowY + 4 * (rowH + rowGap), columnW, rowH, "L status HUD", () -> VisualsConfig.showHud, v -> VisualsConfig.showHud = v);
-        addToggle(x4, rowY + 5 * (rowH + rowGap), columnW, rowH, "Coordinates", () -> VisualsConfig.showCoords, v -> VisualsConfig.showCoords = v);
-        addToggle(x4, rowY + 6 * (rowH + rowGap), columnW, rowH, "Ping", () -> VisualsConfig.showPing, v -> VisualsConfig.showPing = v);
-        addToggle(x4, rowY + 7 * (rowH + rowGap), columnW, rowH, "FPS counter", () -> VisualsConfig.showFps, v -> VisualsConfig.showFps = v);
-
-        int searchY = panelY + panelH - 69;
-        searchBox = new EditBox(font, panelX + 20, searchY, Math.max(100, panelW - 150), 22, Component.literal("Search options"));
-        searchBox.setHint(Component.literal("Search settings..."));
-        searchBox.setValue(searchText);
-        searchBox.setMaxLength(48);
-        addRenderableWidget(searchBox);
-        addRenderableWidget(Button.builder(Component.literal("Find"), b -> {
-            searchText = searchBox.getValue().trim();
-            LiquidVisualsClient.playClick();
-            init();
-        }).bounds(panelX + panelW - 118, searchY, 98, 22).build());
-
-        addRenderableWidget(Button.builder(Component.literal("DONE"), b -> {
-            VisualsConfig.save();
-            LiquidVisualsClient.playClick();
-            onClose();
-        }).bounds(panelX + panelW - 100, panelY + panelH - 36, 80, 22).build());
-
-        if (!searchText.isBlank()) applySearchVisibility();
+        contentX = panelX + 178;
+        contentY = panelY + 92;
+        contentW = panelW - 202;
+        rebuildOptions();
     }
 
-    private void addColumnBackground(int x, int y, int w, int h) {
-        // Backgrounds are drawn in render; this method keeps column geometry centralized.
-    }
-
-    private void addToggle(int x, int y, int w, int h, String label, BooleanSupplier getter, Consumer<Boolean> setter) {
-        String searchable = label.toLowerCase(Locale.ROOT);
-        Button button = Button.builder(toggleText(label, getter.getAsBoolean()), b -> {
-            boolean next = !getter.getAsBoolean();
-            setter.accept(next);
-            b.setMessage(toggleText(label, next));
-            VisualsConfig.save();
-            LiquidVisualsClient.playClick();
-        }).bounds(x, y, w, h).build();
-        button.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(label + " — toggle on/off")));
-        addRenderableWidget(button);
-    }
-
-    private void applySearchVisibility() {
-        String query = searchText.toLowerCase(Locale.ROOT);
-        for (var widget : children()) {
-            if (widget instanceof Button button) {
-                String label = button.getMessage().getString().toLowerCase(Locale.ROOT);
-                if (!label.equals("find") && !label.equals("done")) button.visible = label.contains(query);
+    private void rebuildOptions() {
+        List<Option> all = new ArrayList<>();
+        switch (selectedTab) {
+            case 0 -> {
+                all.add(toggle("Sky particles", "Visible ambient particles around your character", () -> VisualsConfig.skyParticles, v -> VisualsConfig.skyParticles = v));
+                all.add(toggle("Landing ring", "A ring appears when you land", () -> VisualsConfig.landingRing, v -> VisualsConfig.landingRing = v));
+                all.add(toggle("Water bubbles", "Small bubbles while swimming", () -> VisualsConfig.waterBubbles, v -> VisualsConfig.waterBubbles = v));
+            }
+            case 1 -> {
+                all.add(toggle("Jump burst", "A particle burst when you jump", () -> VisualsConfig.jumpBurst, v -> VisualsConfig.jumpBurst = v));
+                all.add(toggle("Walking trail", "A subtle trail while walking", () -> VisualsConfig.walkingTrail, v -> VisualsConfig.walkingTrail = v));
+                all.add(toggle("Sprint sparks", "Extra particles while sprinting", () -> VisualsConfig.sprintTrail, v -> VisualsConfig.sprintTrail = v));
+                all.add(toggle("Sneak dust", "Soft dust while crouching", () -> VisualsConfig.sneakDust, v -> VisualsConfig.sneakDust = v));
+            }
+            case 2 -> {
+                all.add(toggle("Player aura", "Decorative particles around you", () -> VisualsConfig.playerAura, v -> VisualsConfig.playerAura = v));
+                all.add(toggle("Orbiting runes", "Small orbiting enchantment particles", () -> VisualsConfig.orbitingRunes, v -> VisualsConfig.orbitingRunes = v));
+                all.add(toggle("Reduced motion", "Reduce particle movement and intensity", () -> VisualsConfig.reducedMotion, v -> VisualsConfig.reducedMotion = v));
+            }
+            case 3 -> {
+                all.add(toggle("Low performance mode", "Reduces particle frequency", () -> VisualsConfig.lowPerformance, v -> VisualsConfig.lowPerformance = v));
+                all.add(action("Particle density", "Current density: " + Math.round(VisualsConfig.particleDensity * 100) + "%", () -> {
+                    VisualsConfig.particleDensity += 0.25f;
+                    if (VisualsConfig.particleDensity > 1.0f) VisualsConfig.particleDensity = 0.25f;
+                }));
+                all.add(action("Balanced preset", "Good balance of effects and FPS", () -> applyPreset(0)));
+                all.add(action("Visual preset", "Enables the decorative effects", () -> applyPreset(1)));
+                all.add(action("FPS preset", "Uses fewer particles", () -> applyPreset(2)));
+            }
+            case 4 -> {
+                all.add(toggle("GUI sounds", "Play a soft sound when clicking", () -> VisualsConfig.guiSounds, v -> VisualsConfig.guiSounds = v));
+                all.add(toggle("L status HUD", "Show the Liquid glass status panel", () -> VisualsConfig.showHud, v -> VisualsConfig.showHud = v));
+                all.add(toggle("Armor status", "Show armor durability in the HUD", () -> VisualsConfig.showArmor, v -> VisualsConfig.showArmor = v));
+                all.add(toggle("Coordinates", "Show your XYZ position", () -> VisualsConfig.showCoords, v -> VisualsConfig.showCoords = v));
+                all.add(toggle("Ping", "Show server latency", () -> VisualsConfig.showPing, v -> VisualsConfig.showPing = v));
+                all.add(toggle("FPS counter", "Show current frames per second", () -> VisualsConfig.showFps, v -> VisualsConfig.showFps = v));
             }
         }
+        visibleOptions = all;
     }
 
-    private Component toggleText(String label, boolean enabled) {
-        return Component.literal(label + "  " + (enabled ? "§aON" : "§7OFF"));
+    private Option toggle(String name, String description, BooleanSupplier getter, Consumer<Boolean> setter) {
+        return new Option(name, description, getter, setter, null);
+    }
+
+    private Option action(String name, String description, Runnable action) {
+        return new Option(name, description, null, null, action);
     }
 
     private void applyPreset(int preset) {
@@ -155,36 +102,107 @@ public final class LiquidVisualsScreen extends Screen {
         VisualsConfig.lowPerformance = preset == 2;
         VisualsConfig.particleDensity = preset == 2 ? 0.25f : (preset == 1 ? 1.0f : 0.65f);
         VisualsConfig.save();
-        LiquidVisualsClient.playClick();
-        init();
+        rebuildOptions();
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-        graphics.fill(0, 0, width, height, 0x66060912);
-        graphics.fill(panelX - 1, panelY - 1, panelX + panelW + 1, panelY + panelH + 1, 0xFF7048B8);
-        graphics.fill(panelX, panelY, panelX + panelW, panelY + panelH, 0xF20C1020);
-        graphics.fill(panelX + 1, panelY + 1, panelX + panelW - 1, panelY + 62, 0xFF171426);
-        graphics.fill(panelX + 18, panelY + 65, panelX + panelW - 18, panelY + 66, 0xFF49366E);
+    public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
+        g.fill(0, 0, width, height, 0x99050912);
+        rounded(g, panelX, panelY, panelW, panelH, 14, PANEL);
+        rounded(g, panelX + 1, panelY + 1, panelW - 2, 67, 13, 0xF31B1A2B);
+        rounded(g, panelX + 12, panelY + 12, 38, 38, 11, 0xFF7452AE);
+        g.drawCenteredString(font, "L", panelX + 31, panelY + 24, 0xFFFFFFFF);
+        g.drawString(font, "LIQUID", panelX + 62, panelY + 16, PURPLE, false);
+        g.drawString(font, "VISUALS", panelX + 62, panelY + 30, 0xFFFFFFFF, false);
+        g.drawString(font, "GLASS CLIENT  •  FABRIC 1.21.11", panelX + 148, panelY + 27, 0xFFAAA9BC, false);
+        rounded(g, panelX + 12, panelY + 77, 151, panelH - 91, 10, 0xA5121625);
 
-        int gap = 9;
-        int side = 18;
-        int columnW = (panelW - side * 2 - gap * 4) / 5;
-        int top = panelY + 82;
-        int cardH = panelH - 164;
-        String[] titles = {"VISUALS", "MOVEMENT FX", "PLAYER FX", "PERFORMANCE", "INTERFACE"};
-        for (int i = 0; i < titles.length; i++) {
-            int x = panelX + side + i * (columnW + gap);
-            graphics.fill(x, top, x + columnW, top + cardH, 0xCC171B2C);
-            graphics.fill(x, top, x + columnW, top + 24, 0xFF29213D);
-            graphics.drawCenteredString(font, titles[i], x + columnW / 2, top + 8, 0xFFE5D9FF);
+        for (int i = 0; i < TABS.length; i++) {
+            int ty = panelY + 91 + i * 43;
+            boolean selected = i == selectedTab;
+            rounded(g, panelX + 19, ty, 137, 35, 8, selected ? 0xFF40305E : 0x00202020);
+            if (selected) rounded(g, panelX + 19, ty + 7, 3, 21, 2, PURPLE);
+            g.drawString(font, TABS[i], panelX + 31, ty + 13, selected ? 0xFFFFFFFF : 0xFFB6B8C8, false);
         }
 
-        graphics.drawString(font, "LIQUID", panelX + 21, panelY + 13, 0xFFB99AFF, false);
-        graphics.drawString(font, "VISUALS", panelX + 21, panelY + 27, 0xFFFFFFFF, false);
-        graphics.drawString(font, "CLIENT VISUAL CUSTOMIZATION  •  FABRIC 1.21.11", panelX + 112, panelY + 23, 0xFFAAA4BB, false);
-        super.render(graphics, mouseX, mouseY, delta);
-        graphics.drawString(font, "Right Shift  •  Settings save automatically", panelX + 20, panelY + panelH - 42, 0xFF9992AE, false);
+        g.drawString(font, TABS[selectedTab], contentX, panelY + 83, 0xFFFFFFFF, false);
+        g.drawString(font, "Customize your visual experience", contentX, panelY + 98, 0xFF9297AA, false);
+
+        int gap = 10;
+        int cardW = (contentW - gap) / 2;
+        for (int i = 0; i < visibleOptions.size(); i++) {
+            Option option = visibleOptions.get(i);
+            int col = i % 2;
+            int row = i / 2;
+            int x = contentX + col * (cardW + gap);
+            int y = contentY + row * 67;
+            boolean hover = mouseX >= x && mouseX <= x + cardW && mouseY >= y && mouseY <= y + 55;
+            rounded(g, x, y, cardW, 55, 9, hover ? CARD_HOVER : CARD);
+            g.drawString(font, option.name, x + 12, y + 11, 0xFFF1EFF8, false);
+            g.drawString(font, option.description, x + 12, y + 28, 0xFF9EA3B5, false);
+            if (option.getter != null) {
+                boolean enabled = option.getter.getAsBoolean();
+                rounded(g, x + cardW - 48, y + 17, 36, 20, 10, enabled ? 0xFF7655B5 : 0xFF414657);
+                rounded(g, x + cardW - (enabled ? 26 : 44), y + 19, 16, 16, 8, 0xFFF4F0FF);
+                g.drawString(font, enabled ? "ON" : "OFF", x + cardW - 83, y + 22, enabled ? 0xFFBFA8FF : 0xFF8F95A8, false);
+            } else {
+                g.drawString(font, "›", x + cardW - 22, y + 18, PURPLE, false);
+            }
+        }
+
+        rounded(g, contentX, panelY + panelH - 48, contentW, 30, 8, 0x99191D2D);
+        g.drawString(font, "Right Shift  •  Changes save automatically", contentX + 10, panelY + panelH - 37, 0xFF9DA2B4, false);
+        g.drawString(font, "ESC  Close", panelX + panelW - 87, panelY + panelH - 37, 0xFFB9A6E5, false);
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button != 0) return super.mouseClicked(mouseX, mouseY, button);
+        for (int i = 0; i < TABS.length; i++) {
+            int ty = panelY + 91 + i * 43;
+            if (mouseX >= panelX + 19 && mouseX <= panelX + 156 && mouseY >= ty && mouseY <= ty + 35) {
+                selectedTab = i;
+                rebuildOptions();
+                LiquidVisualsClient.playClick();
+                return true;
+            }
+        }
+        int gap = 10;
+        int cardW = (contentW - gap) / 2;
+        for (int i = 0; i < visibleOptions.size(); i++) {
+            Option option = visibleOptions.get(i);
+            int col = i % 2;
+            int row = i / 2;
+            int x = contentX + col * (cardW + gap);
+            int y = contentY + row * 67;
+            if (mouseX >= x && mouseX <= x + cardW && mouseY >= y && mouseY <= y + 55) {
+                if (option.getter != null) {
+                    option.setter.accept(!option.getter.getAsBoolean());
+                } else if (option.action != null) {
+                    option.action.run();
+                }
+                VisualsConfig.save();
+                rebuildOptions();
+                LiquidVisualsClient.playClick();
+                return true;
+            }
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    private static void rounded(GuiGraphics g, int x, int y, int w, int h, int radius, int color) {
+        int r = Math.min(radius, Math.min(w, h) / 2);
+        for (int row = 0; row < h; row++) {
+            int inset = 0;
+            if (row < r) {
+                double dy = r - row - 0.5;
+                inset = (int) Math.ceil(r - Math.sqrt(Math.max(0, r * r - dy * dy)));
+            } else if (row >= h - r) {
+                double dy = row - (h - r) + 0.5;
+                inset = (int) Math.ceil(r - Math.sqrt(Math.max(0, r * r - dy * dy)));
+            }
+            g.fill(x + inset, y + row, x + w - inset, y + row + 1, color);
+        }
     }
 
     @Override
@@ -197,4 +215,7 @@ public final class LiquidVisualsScreen extends Screen {
     public boolean isPauseScreen() {
         return false;
     }
+
+    private record Option(String name, String description, BooleanSupplier getter,
+                          Consumer<Boolean> setter, Runnable action) {}
 }
