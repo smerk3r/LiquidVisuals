@@ -63,6 +63,7 @@ public final class LiquidVisualsScreen extends Screen {
         addToggle(x2, rowY, columnW, rowH, "Aura particles", () -> VisualsConfig.playerAura, v -> VisualsConfig.playerAura = v);
         addToggle(x2, rowY + (rowH + rowGap), columnW, rowH, "Orbiting runes", () -> VisualsConfig.orbitingRunes, v -> VisualsConfig.orbitingRunes = v);
         addToggle(x2, rowY + 2 * (rowH + rowGap), columnW, rowH, "Reduced motion", () -> VisualsConfig.reducedMotion, v -> VisualsConfig.reducedMotion = v);
+        addToggle(x2, rowY + 3 * (rowH + rowGap), columnW, rowH, "Armor status", () -> VisualsConfig.showArmor, v -> VisualsConfig.showArmor = v);
 
         addToggle(x3, rowY, columnW, rowH, "Low performance", () -> VisualsConfig.lowPerformance, v -> VisualsConfig.lowPerformance = v);
         addRenderableWidget(Button.builder(Component.literal("Particle density: " + Math.round(VisualsConfig.particleDensity * 100) + "%"), b -> {
@@ -82,6 +83,10 @@ public final class LiquidVisualsScreen extends Screen {
                 .bounds(x4, rowY + 2 * (rowH + rowGap), columnW, rowH).build());
         addRenderableWidget(Button.builder(Component.literal("FPS preset"), b -> applyPreset(2))
                 .bounds(x4, rowY + 3 * (rowH + rowGap), columnW, rowH).build());
+        addToggle(x4, rowY + 4 * (rowH + rowGap), columnW, rowH, "L status HUD", () -> VisualsConfig.showHud, v -> VisualsConfig.showHud = v);
+        addToggle(x4, rowY + 5 * (rowH + rowGap), columnW, rowH, "Coordinates", () -> VisualsConfig.showCoords, v -> VisualsConfig.showCoords = v);
+        addToggle(x4, rowY + 6 * (rowH + rowGap), columnW, rowH, "Ping", () -> VisualsConfig.showPing, v -> VisualsConfig.showPing = v);
+        addToggle(x4, rowY + 7 * (rowH + rowGap), columnW, rowH, "FPS counter", () -> VisualsConfig.showFps, v -> VisualsConfig.showFps = v);
 
         int searchY = panelY + panelH - 69;
         searchBox = new EditBox(font, panelX + 20, searchY, Math.max(100, panelW - 150), 22, Component.literal("Search options"));
