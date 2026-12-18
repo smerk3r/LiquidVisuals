@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -30,10 +30,14 @@ jobs:
         run: gradle --no-daemon clean build
       - name: Verify expected JAR exists
         run: test -s build/libs/LiquidVisuals-1.21.11.jar
-      - name: Upload installable mod JAR
-        uses: actions/upload-artifact@v4
+      - name: Upload single JAR to latest download
+        uses: softprops/action-gh-release@v2
         with:
-          name: LiquidVisuals-1.21.11
-          path: build/libs/LiquidVisuals-1.21.11.jar
-          if-no-files-found: error
-          retention-days: 30
+          tag_name: latest
+          name: LiquidVisuals Latest
+          body: "Latest automatically built LiquidVisuals mod for Fabric Minecraft 1.21.11. Download the single JAR asset below."
+          files: build/libs/LiquidVisuals-1.21.11.jar
+          draft: false
+          prerelease: true
+          make_latest: true
+          overwrite_files: true
