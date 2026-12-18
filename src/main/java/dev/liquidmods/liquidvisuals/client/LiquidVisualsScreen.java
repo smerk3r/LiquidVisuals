@@ -2,6 +2,7 @@ package dev.liquidmods.liquidvisuals.client;
 
 import dev.liquidmods.liquidvisuals.config.VisualsConfig;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
@@ -156,8 +157,11 @@ public final class LiquidVisualsScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button != 0) return super.mouseClicked(mouseX, mouseY, button);
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        int button = event.button();
+        if (button != 0) return super.mouseClicked(event, doubleClick);
         for (int i = 0; i < TABS.length; i++) {
             int ty = panelY + 91 + i * 43;
             if (mouseX >= panelX + 19 && mouseX <= panelX + 156 && mouseY >= ty && mouseY <= ty + 35) {
@@ -187,7 +191,7 @@ public final class LiquidVisualsScreen extends Screen {
                 return true;
             }
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(event, doubleClick);
     }
 
     private static void rounded(GuiGraphics g, int x, int y, int w, int h, int radius, int color) {
