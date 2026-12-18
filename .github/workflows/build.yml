@@ -30,6 +30,23 @@ jobs:
         run: gradle --no-daemon clean build
       - name: Verify expected JAR exists
         run: test -s build/libs/LiquidVisuals-1.21.11.jar
+      - name: Publish LiquidVisuals v2.0 release and tag
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v2.0
+          name: LiquidVisuals v2.0
+          body: |
+            ## LiquidVisuals v2.0
+            - Smooth animated Liquid Glass GUI
+            - Animated tabs, cards, toggles and click feedback
+            - Typing Hello intro animation
+            - Fabric for Minecraft 1.21.11
+            - Visual-only features; no cheats or gameplay hacks
+          files: build/libs/LiquidVisuals-1.21.11.jar
+          draft: false
+          prerelease: false
+          make_latest: true
       - name: Upload single JAR to latest download
         uses: softprops/action-gh-release@v2
         with:
