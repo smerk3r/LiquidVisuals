@@ -21,6 +21,9 @@ public final class LiquidVisualsClient implements ClientModInitializer {
     private boolean wasOnGround = true;
     private int trailTicks;
     private int skyTicks;
+    private double previousX;
+    private double previousZ;
+    private boolean hasPreviousPosition;
 
     @Override
     public void onInitializeClient() {
@@ -49,6 +52,11 @@ public final class LiquidVisualsClient implements ClientModInitializer {
         RandomSource random = level.random;
         boolean onGround = player.onGround();
         Vec3 pos = player.position();
+        boolean movedHorizontally = hasPreviousPosition
+                && (Math.abs(pos.x - previousX) + Math.abs(pos.z - previousZ)) > 0.001;
+        previousX = pos.x;
+        previousZ = pos.z;
+        hasPreviousPosition = true;
 
         int skyInterval = VisualsConfig.lowPerformance ? 8 : 3;
         if (VisualsConfig.skyParticles && ++skyTicks >= skyInterval) {
@@ -65,7 +73,7 @@ public final class LiquidVisualsClient implements ClientModInitializer {
             ring(level, pos.x, pos.y + 0.08, pos.z, ParticleTypes.PORTAL, 14);
         if (VisualsConfig.landingRing && !wasOnGround && onGround)
             ring(level, pos.x, pos.y + 0.08, pos.z, ParticleTypes.CLOUD, 20);
-        if (VisualsConfig.walkingTrail && onGround && player.walkDist > player.walkDistO && ++trailTicks % 3 == 0)
+        if (VisualsConfig.walkingTrail && onGround && movedHorizontally && ++trailTicks % 3 == 0)
             level.addParticle(ParticleTypes.END_ROD, pos.x, pos.y + 0.08, pos.z, 0, 0.025, 0);
         if (VisualsConfig.sprintTrail && player.isSprinting() && onGround && player.tickCount % (VisualsConfig.lowPerformance ? 8 : 3) == 0)
             level.addParticle(ParticleTypes.CRIT, pos.x + (random.nextDouble() - .5) * .45, pos.y + .12,
