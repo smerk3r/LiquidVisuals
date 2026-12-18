@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "liquidvisuals",
+  "version": "${version}",
+  "name": "LiquidVisuals",
+  "description": "Client-side visual effects and a polished settings GUI.",
+  "authors": ["smerk3r", "ItzRealJudelow", "ItzRealJudeloww"],
+  "contact": {
+    "sources": "https://github.com/smerk3r/LiquidVisuals"
+  },
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["dev.liquidmods.liquidvisuals.client.LiquidVisualsClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.18.1",
+    "minecraft": "1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
