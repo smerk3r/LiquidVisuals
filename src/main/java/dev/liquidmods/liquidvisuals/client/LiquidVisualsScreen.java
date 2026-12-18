@@ -137,11 +137,11 @@ public final class LiquidVisualsScreen extends Screen {
         float entrance = animated ? easeOut((now - openedAt) / 420.0f) : 1.0f;
         g.fill(0, 0, width, height, 0x99050912);
 
-        g.pose().pushPose();
+        g.pose().pushMatrix();
         float panelScale = 0.975f + 0.025f * entrance;
-        g.pose().translate(width * 0.5f, height * 0.5f + (1.0f - entrance) * 12.0f, 0);
-        g.pose().scale(panelScale, panelScale, 1.0f);
-        g.pose().translate(-width * 0.5f, -height * 0.5f, 0);
+        g.pose().translate(width * 0.5f, height * 0.5f + (1.0f - entrance) * 12.0f);
+        g.pose().scale(panelScale, panelScale);
+        g.pose().translate(-width * 0.5f, -height * 0.5f);
 
         rounded(g, panelX, panelY, panelW, panelH, 12, PANEL);
         rounded(g, panelX + 1, panelY + 1, panelW - 2, 52, 11, 0xF31B1A2B);
@@ -173,16 +173,16 @@ public final class LiquidVisualsScreen extends Screen {
             float scale = animated ? buttonScale("tab-" + i, hover, now) : 1.0f;
             float cx = panelX + 72;
             float cy = ty + 15;
-            g.pose().pushPose();
-            g.pose().translate(cx, cy, 0);
-            g.pose().scale(scale, scale, 1.0f);
-            g.pose().translate(-cx, -cy, 0);
+            g.pose().pushMatrix();
+            g.pose().translate(cx, cy);
+            g.pose().scale(scale, scale);
+            g.pose().translate(-cx, -cy);
             rounded(g, panelX + 15, ty, 114, 30, 7,
                     selected ? 0xFF40305E : (hover ? 0xAA292D40 : 0x00202020));
             if (selected) rounded(g, panelX + 15, ty + 6, 2, 18, 1, PURPLE);
             g.drawString(font, TABS[i], panelX + 25, ty + 11,
                     selected ? 0xFFFFFFFF : 0xFFB6B8C8, false);
-            g.pose().popPose();
+            g.pose().popMatrix();
         }
 
         g.drawString(font, TABS[selectedTab], contentX, panelY + 65, 0xFFFFFFFF, false);
@@ -203,10 +203,10 @@ public final class LiquidVisualsScreen extends Screen {
             float scale = animated ? buttonScale("card-" + option.name, hover, now) : 1.0f;
             float cx = x + cardW * 0.5f;
             float cy = baseY + 23;
-            g.pose().pushPose();
-            g.pose().translate(cx, cy, 0);
-            g.pose().scale(scale, scale, 1.0f);
-            g.pose().translate(-cx, -cy, 0);
+            g.pose().pushMatrix();
+            g.pose().translate(cx, cy);
+            g.pose().scale(scale, scale);
+            g.pose().translate(-cx, -cy);
 
             int alpha = animated ? Math.round(255 * itemProgress) : 255;
             rounded(g, x, y, cardW, 46, 7, withAlpha(hover ? CARD_HOVER : CARD, alpha));
@@ -227,13 +227,13 @@ public final class LiquidVisualsScreen extends Screen {
             } else {
                 g.drawString(font, "›", x + cardW - 15, y + 14, withAlpha(PURPLE, alpha), false);
             }
-            g.pose().popPose();
+            g.pose().popMatrix();
         }
 
         g.drawString(font, "Chat open + hold left mouse on a HUD widget to move it", contentX,
                 panelY + panelH - 20, 0xFF9DA2B4, false);
         g.drawString(font, "ESC", panelX + panelW - 32, panelY + panelH - 20, 0xFFB9A6E5, false);
-        g.pose().popPose();
+        g.pose().popMatrix();
     }
 
     private float buttonScale(String id, boolean hovered, long now) {
