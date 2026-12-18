@@ -8,16 +8,15 @@ import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 public final class LiquidVisualsScreen extends Screen {
     private static final int PURPLE = 0xFFB69AFF;
-    private static final int PANEL = 0xE9111422;
-    private static final int CARD = 0xC91D2233;
-    private static final int CARD_HOVER = 0xEF292D43;
-    private static final String[] TABS = {"Visuals", "Movement", "Player FX", "Performance", "Interface"};
+    private static final int PANEL = 0xEF111522;
+    private static final int CARD = 0xD91C2231;
+    private static final int CARD_HOVER = 0xF02A3044;
+    private static final String[] TABS = {"Visuals", "Movement", "Player FX", "Performance", "HUD"};
     private int selectedTab;
     private int panelX, panelY, panelW, panelH;
     private int contentX, contentY, contentW;
@@ -29,13 +28,13 @@ public final class LiquidVisualsScreen extends Screen {
 
     @Override
     protected void init() {
-        panelW = Math.min(850, width - 24);
-        panelH = Math.min(500, height - 24);
+        panelW = Math.min(720, width - 20);
+        panelH = Math.min(420, height - 20);
         panelX = (width - panelW) / 2;
         panelY = (height - panelH) / 2;
-        contentX = panelX + 178;
-        contentY = panelY + 92;
-        contentW = panelW - 202;
+        contentX = panelX + 150;
+        contentY = panelY + 88;
+        contentW = Math.max(120, panelW - 170);
         rebuildOptions();
     }
 
@@ -43,38 +42,55 @@ public final class LiquidVisualsScreen extends Screen {
         List<Option> all = new ArrayList<>();
         switch (selectedTab) {
             case 0 -> {
-                all.add(toggle("Sky particles", "Visible ambient particles around your character", () -> VisualsConfig.skyParticles, v -> VisualsConfig.skyParticles = v));
-                all.add(toggle("Landing ring", "A ring appears when you land", () -> VisualsConfig.landingRing, v -> VisualsConfig.landingRing = v));
+                all.add(toggle("Sky particles", "Ambient particles around your player", () -> VisualsConfig.skyParticles, v -> VisualsConfig.skyParticles = v));
+                all.add(toggle("Landing ring", "Particle ring when you touch the ground", () -> VisualsConfig.landingRing, v -> VisualsConfig.landingRing = v));
                 all.add(toggle("Water bubbles", "Small bubbles while swimming", () -> VisualsConfig.waterBubbles, v -> VisualsConfig.waterBubbles = v));
             }
             case 1 -> {
-                all.add(toggle("Jump burst", "A particle burst when you jump", () -> VisualsConfig.jumpBurst, v -> VisualsConfig.jumpBurst = v));
-                all.add(toggle("Walking trail", "A subtle trail while walking", () -> VisualsConfig.walkingTrail, v -> VisualsConfig.walkingTrail = v));
-                all.add(toggle("Sprint sparks", "Extra particles while sprinting", () -> VisualsConfig.sprintTrail, v -> VisualsConfig.sprintTrail = v));
-                all.add(toggle("Sneak dust", "Soft dust while crouching", () -> VisualsConfig.sneakDust, v -> VisualsConfig.sneakDust = v));
+                all.add(toggle("Jump burst", "Particles when you jump", () -> VisualsConfig.jumpBurst, v -> VisualsConfig.jumpBurst = v));
+                all.add(toggle("Walking trail", "A small trail while walking", () -> VisualsConfig.walkingTrail, v -> VisualsConfig.walkingTrail = v));
+                all.add(toggle("Sprint sparks", "Particles while sprinting", () -> VisualsConfig.sprintTrail, v -> VisualsConfig.sprintTrail = v));
+                all.add(toggle("Sneak dust", "Dust while crouching", () -> VisualsConfig.sneakDust, v -> VisualsConfig.sneakDust = v));
             }
             case 2 -> {
                 all.add(toggle("Player aura", "Decorative particles around you", () -> VisualsConfig.playerAura, v -> VisualsConfig.playerAura = v));
-                all.add(toggle("Orbiting runes", "Small orbiting enchantment particles", () -> VisualsConfig.orbitingRunes, v -> VisualsConfig.orbitingRunes = v));
-                all.add(toggle("Reduced motion", "Reduce particle movement and intensity", () -> VisualsConfig.reducedMotion, v -> VisualsConfig.reducedMotion = v));
+                all.add(toggle("Orbiting runes", "Enchant particles orbit around you", () -> VisualsConfig.orbitingRunes, v -> VisualsConfig.orbitingRunes = v));
+                all.add(toggle("Reduced motion", "Use fewer and calmer particles", () -> VisualsConfig.reducedMotion, v -> VisualsConfig.reducedMotion = v));
             }
             case 3 -> {
-                all.add(toggle("Low performance mode", "Reduces particle frequency", () -> VisualsConfig.lowPerformance, v -> VisualsConfig.lowPerformance = v));
-                all.add(action("Particle density", "Current density: " + Math.round(VisualsConfig.particleDensity * 100) + "%", () -> {
-                    VisualsConfig.particleDensity += 0.25f;
-                    if (VisualsConfig.particleDensity > 1.0f) VisualsConfig.particleDensity = 0.25f;
+                all.add(toggle("FPS mode", "Stops LiquidVisuals decorative particles", () -> VisualsConfig.lowPerformance, v -> {
+                    VisualsConfig.lowPerformance = v;
+                    if (v) {
+                        VisualsConfig.skyParticles = false;
+                        VisualsConfig.jumpBurst = false;
+                        VisualsConfig.landingRing = false;
+                        VisualsConfig.walkingTrail = false;
+                        VisualsConfig.playerAura = false;
+                        VisualsConfig.sprintTrail = false;
+                        VisualsConfig.waterBubbles = false;
+                        VisualsConfig.sneakDust = false;
+                        VisualsConfig.orbitingRunes = false;
+                        VisualsConfig.particleDensity = 0.1f;
+                    }
                 }));
-                all.add(action("Balanced preset", "Good balance of effects and FPS", () -> applyPreset(0)));
-                all.add(action("Visual preset", "Enables the decorative effects", () -> applyPreset(1)));
-                all.add(action("FPS preset", "Uses fewer particles", () -> applyPreset(2)));
+                all.add(action("Particle density", "Current: " + Math.round(VisualsConfig.particleDensity * 100) + "%  •  click to change", () -> {
+                    VisualsConfig.particleDensity += 0.2f;
+                    if (VisualsConfig.particleDensity > 1.0f) VisualsConfig.particleDensity = 0.2f;
+                    VisualsConfig.lowPerformance = false;
+                }));
+                all.add(action("Balanced preset", "Normal effects and moderate particles", () -> applyPreset(0)));
+                all.add(action("Visual preset", "Turns on all visual effects", () -> applyPreset(1)));
+                all.add(action("Maximum FPS preset", "Disables all decorative particles", () -> applyPreset(2)));
             }
             case 4 -> {
-                all.add(toggle("GUI sounds", "Play a soft sound when clicking", () -> VisualsConfig.guiSounds, v -> VisualsConfig.guiSounds = v));
-                all.add(toggle("L status HUD", "Show the Liquid glass status panel", () -> VisualsConfig.showHud, v -> VisualsConfig.showHud = v));
-                all.add(toggle("Armor status", "Show armor durability in the HUD", () -> VisualsConfig.showArmor, v -> VisualsConfig.showArmor = v));
-                all.add(toggle("Coordinates", "Show your XYZ position", () -> VisualsConfig.showCoords, v -> VisualsConfig.showCoords = v));
-                all.add(toggle("Ping", "Show server latency", () -> VisualsConfig.showPing, v -> VisualsConfig.showPing = v));
-                all.add(toggle("FPS counter", "Show current frames per second", () -> VisualsConfig.showFps, v -> VisualsConfig.showFps = v));
+                all.add(toggle("Show Liquid title", "Independent small title widget", () -> VisualsConfig.showBrand, v -> VisualsConfig.showBrand = v));
+                all.add(toggle("Show HUD", "Master switch for all HUD widgets", () -> VisualsConfig.showHud, v -> VisualsConfig.showHud = v));
+                all.add(toggle("Armor", "Separate armor durability widget", () -> VisualsConfig.showArmor, v -> VisualsConfig.showArmor = v));
+                all.add(toggle("Coordinates", "Separate XYZ widget", () -> VisualsConfig.showCoords, v -> VisualsConfig.showCoords = v));
+                all.add(toggle("Ping", "Separate server ping widget", () -> VisualsConfig.showPing, v -> VisualsConfig.showPing = v));
+                all.add(toggle("FPS counter", "Separate FPS widget", () -> VisualsConfig.showFps, v -> VisualsConfig.showFps = v));
+                all.add(toggle("GUI sounds", "Soft sound on menu clicks", () -> VisualsConfig.guiSounds, v -> VisualsConfig.guiSounds = v));
+                all.add(action("Reset HUD positions", "Return every widget to its default place", VisualsConfig::resetHudPositions));
             }
         }
         visibleOptions = all;
@@ -89,19 +105,18 @@ public final class LiquidVisualsScreen extends Screen {
     }
 
     private void applyPreset(int preset) {
+        VisualsConfig.lowPerformance = preset == 2;
+        VisualsConfig.reducedMotion = preset == 2;
         VisualsConfig.skyParticles = preset != 2;
-        VisualsConfig.jumpBurst = true;
-        VisualsConfig.landingRing = true;
+        VisualsConfig.jumpBurst = preset != 2;
+        VisualsConfig.landingRing = preset != 2;
         VisualsConfig.walkingTrail = preset == 1;
         VisualsConfig.playerAura = preset == 1;
         VisualsConfig.sprintTrail = preset != 2;
         VisualsConfig.waterBubbles = preset != 2;
         VisualsConfig.sneakDust = preset == 1;
         VisualsConfig.orbitingRunes = preset == 1;
-        VisualsConfig.guiSounds = true;
-        VisualsConfig.reducedMotion = preset == 2;
-        VisualsConfig.lowPerformance = preset == 2;
-        VisualsConfig.particleDensity = preset == 2 ? 0.25f : (preset == 1 ? 1.0f : 0.65f);
+        VisualsConfig.particleDensity = preset == 2 ? 0.1f : (preset == 1 ? 1.0f : 0.55f);
         VisualsConfig.save();
         rebuildOptions();
     }
@@ -109,82 +124,80 @@ public final class LiquidVisualsScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
         g.fill(0, 0, width, height, 0x99050912);
-        rounded(g, panelX, panelY, panelW, panelH, 14, PANEL);
-        rounded(g, panelX + 1, panelY + 1, panelW - 2, 67, 13, 0xF31B1A2B);
-        rounded(g, panelX + 12, panelY + 12, 38, 38, 11, 0xFF7452AE);
-        g.drawCenteredString(font, "L", panelX + 31, panelY + 24, 0xFFFFFFFF);
-        g.drawString(font, "LIQUID", panelX + 62, panelY + 16, PURPLE, false);
-        g.drawString(font, "VISUALS", panelX + 62, panelY + 30, 0xFFFFFFFF, false);
-        g.drawString(font, "GLASS CLIENT  •  FABRIC 1.21.11", panelX + 148, panelY + 27, 0xFFAAA9BC, false);
-        rounded(g, panelX + 12, panelY + 77, 151, panelH - 91, 10, 0xA5121625);
+        rounded(g, panelX, panelY, panelW, panelH, 12, PANEL);
+        rounded(g, panelX + 1, panelY + 1, panelW - 2, 52, 11, 0xF31B1A2B);
+        rounded(g, panelX + 10, panelY + 9, 32, 32, 9, 0xFF7452AE);
+        g.drawCenteredString(font, "L", panelX + 26, panelY + 21, 0xFFFFFFFF);
+        g.drawString(font, "LIQUID VISUALS", panelX + 51, panelY + 12, 0xFFF3EEFF, false);
+        g.drawString(font, "FABRIC 1.21.11  •  RIGHT SHIFT", panelX + 51, panelY + 27, 0xFFAAA9BC, false);
 
+        rounded(g, panelX + 9, panelY + 62, 126, panelH - 74, 9, 0x99121625);
         for (int i = 0; i < TABS.length; i++) {
-            int ty = panelY + 91 + i * 43;
+            int ty = panelY + 70 + i * 36;
             boolean selected = i == selectedTab;
-            rounded(g, panelX + 19, ty, 137, 35, 8, selected ? 0xFF40305E : 0x00202020);
-            if (selected) rounded(g, panelX + 19, ty + 7, 3, 21, 2, PURPLE);
-            g.drawString(font, TABS[i], panelX + 31, ty + 13, selected ? 0xFFFFFFFF : 0xFFB6B8C8, false);
+            rounded(g, panelX + 15, ty, 114, 30, 7, selected ? 0xFF40305E : 0x00202020);
+            if (selected) rounded(g, panelX + 15, ty + 6, 2, 18, 1, PURPLE);
+            g.drawString(font, TABS[i], panelX + 25, ty + 11, selected ? 0xFFFFFFFF : 0xFFB6B8C8, false);
         }
 
-        g.drawString(font, TABS[selectedTab], contentX, panelY + 83, 0xFFFFFFFF, false);
-        g.drawString(font, "Customize your visual experience", contentX, panelY + 98, 0xFF9297AA, false);
+        g.drawString(font, TABS[selectedTab], contentX, panelY + 65, 0xFFFFFFFF, false);
+        g.drawString(font, "Click a card to change its setting", contentX, panelY + 77, 0xFF9297AA, false);
 
-        int gap = 10;
-        int cardW = (contentW - gap) / 2;
+        int gap = 8;
+        int cardW = Math.max(50, (contentW - gap) / 2);
         for (int i = 0; i < visibleOptions.size(); i++) {
             Option option = visibleOptions.get(i);
             int col = i % 2;
             int row = i / 2;
             int x = contentX + col * (cardW + gap);
-            int y = contentY + row * 67;
-            boolean hover = mouseX >= x && mouseX <= x + cardW && mouseY >= y && mouseY <= y + 55;
-            rounded(g, x, y, cardW, 55, 9, hover ? CARD_HOVER : CARD);
-            g.drawString(font, option.name, x + 12, y + 11, 0xFFF1EFF8, false);
-            g.drawString(font, option.description, x + 12, y + 28, 0xFF9EA3B5, false);
+            int y = contentY + row * 54;
+            boolean hover = mouseX >= x && mouseX <= x + cardW && mouseY >= y && mouseY <= y + 46;
+            rounded(g, x, y, cardW, 46, 7, hover ? CARD_HOVER : CARD);
+            String title = font.plainSubstrByWidth(option.name, Math.max(30, cardW - 68));
+            String desc = font.plainSubstrByWidth(option.description, Math.max(30, cardW - 18));
+            g.drawString(font, title, x + 9, y + 8, 0xFFF1EFF8, false);
+            g.drawString(font, desc, x + 9, y + 25, 0xFF9EA3B5, false);
             if (option.getter != null) {
                 boolean enabled = option.getter.getAsBoolean();
-                rounded(g, x + cardW - 48, y + 17, 36, 20, 10, enabled ? 0xFF7655B5 : 0xFF414657);
-                rounded(g, x + cardW - (enabled ? 26 : 44), y + 19, 16, 16, 8, 0xFFF4F0FF);
-                g.drawString(font, enabled ? "ON" : "OFF", x + cardW - 83, y + 22, enabled ? 0xFFBFA8FF : 0xFF8F95A8, false);
+                rounded(g, x + cardW - 43, y + 13, 34, 18, 9, enabled ? 0xFF7655B5 : 0xFF414657);
+                rounded(g, x + cardW - (enabled ? 24 : 41), y + 15, 14, 14, 7, 0xFFF4F0FF);
             } else {
-                g.drawString(font, "›", x + cardW - 22, y + 18, PURPLE, false);
+                g.drawString(font, "›", x + cardW - 15, y + 14, PURPLE, false);
             }
         }
 
-        rounded(g, contentX, panelY + panelH - 48, contentW, 30, 8, 0x99191D2D);
-        g.drawString(font, "Right Shift  •  Changes save automatically", contentX + 10, panelY + panelH - 37, 0xFF9DA2B4, false);
-        g.drawString(font, "ESC  Close", panelX + panelW - 87, panelY + panelH - 37, 0xFFB9A6E5, false);
+        g.drawString(font, "Chat open + hold left mouse on a HUD widget to move it", contentX,
+                panelY + panelH - 20, 0xFF9DA2B4, false);
+        g.drawString(font, "ESC", panelX + panelW - 32, panelY + panelH - 20, 0xFFB9A6E5, false);
     }
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        double mouseX = event.x();
-        double mouseY = event.y();
-        int button = event.button();
-        if (button != 0) return super.mouseClicked(event, doubleClick);
+        double mx = event.x();
+        double my = event.y();
+        if (event.button() != 0) return super.mouseClicked(event, doubleClick);
+
         for (int i = 0; i < TABS.length; i++) {
-            int ty = panelY + 91 + i * 43;
-            if (mouseX >= panelX + 19 && mouseX <= panelX + 156 && mouseY >= ty && mouseY <= ty + 35) {
+            int ty = panelY + 70 + i * 36;
+            if (mx >= panelX + 15 && mx <= panelX + 129 && my >= ty && my <= ty + 30) {
                 selectedTab = i;
                 rebuildOptions();
                 LiquidVisualsClient.playClick();
                 return true;
             }
         }
-        int gap = 10;
-        int cardW = (contentW - gap) / 2;
+
+        int gap = 8;
+        int cardW = Math.max(50, (contentW - gap) / 2);
         for (int i = 0; i < visibleOptions.size(); i++) {
             Option option = visibleOptions.get(i);
             int col = i % 2;
             int row = i / 2;
             int x = contentX + col * (cardW + gap);
-            int y = contentY + row * 67;
-            if (mouseX >= x && mouseX <= x + cardW && mouseY >= y && mouseY <= y + 55) {
-                if (option.getter != null) {
-                    option.setter.accept(!option.getter.getAsBoolean());
-                } else if (option.action != null) {
-                    option.action.run();
-                }
+            int y = contentY + row * 54;
+            if (mx >= x && mx <= x + cardW && my >= y && my <= y + 46) {
+                if (option.getter != null) option.setter.accept(!option.getter.getAsBoolean());
+                else if (option.action != null) option.action.run();
                 VisualsConfig.save();
                 rebuildOptions();
                 LiquidVisualsClient.playClick();
