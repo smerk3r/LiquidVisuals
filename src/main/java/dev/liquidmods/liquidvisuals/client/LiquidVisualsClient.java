@@ -138,14 +138,11 @@ public final class LiquidVisualsClient implements ClientModInitializer {
             wasLeftMouseDown = false;
             return;
         }
-        double[] cursorX = new double[1];
-        double[] cursorY = new double[1];
-        GLFW.glfwGetCursorPos(client.getWindow().getWindow(), cursorX, cursorY);
         double scaleX = (double) client.getWindow().getGuiScaledWidth() / client.getWindow().getWidth();
         double scaleY = (double) client.getWindow().getGuiScaledHeight() / client.getWindow().getHeight();
-        double mouseX = cursorX[0] * scaleX;
-        double mouseY = cursorY[0] * scaleY;
-        boolean down = GLFW.glfwGetMouseButton(client.getWindow().getWindow(), GLFW.GLFW_MOUSE_BUTTON_1) == GLFW.GLFW_PRESS;
+        double mouseX = client.mouseHandler.xpos() * scaleX;
+        double mouseY = client.mouseHandler.ypos() * scaleY;
+        boolean down = client.mouseHandler.isLeftPressed();
 
         int hudW = 190;
         int hudH = 39 + (VisualsConfig.showCoords ? 18 : 0) + (VisualsConfig.showArmor ? 22 : 0);
