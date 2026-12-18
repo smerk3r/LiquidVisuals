@@ -58,6 +58,8 @@ public final class VisualsConfig {
                 showPing = bool("showPing", showPing);
                 showFps = bool("showFps", showFps);
                 particleDensity = Math.max(0.1f, Math.min(1.0f, Float.parseFloat(VALUES.getProperty("particleDensity", "0.65"))));
+                hudX = Integer.parseInt(VALUES.getProperty("hudX", "8"));
+                hudY = Integer.parseInt(VALUES.getProperty("hudY", "8"));
             } catch (IOException | NumberFormatException ignored) {
                 // Keep safe defaults if the config is malformed.
             }
