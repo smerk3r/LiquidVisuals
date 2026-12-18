@@ -33,6 +33,11 @@ public final class VisualsConfig {
     public static boolean showBrand = true;
     public static boolean autoSprint = false;
     public static boolean guiAnimations = true;
+    public static boolean showKeystrokes = false;
+    public static boolean showClock = false;
+    public static boolean showDirection = false;
+    public static boolean showTotems = false;
+    public static boolean showActiveModules = false;
     public static float particleDensity = 0.65f;
 
     // Each HUD widget has its own saved position.
@@ -69,6 +74,11 @@ public final class VisualsConfig {
             showBrand = bool("showBrand", showBrand);
             autoSprint = bool("autoSprint", autoSprint);
             guiAnimations = bool("guiAnimations", guiAnimations);
+            showKeystrokes = bool("showKeystrokes", showKeystrokes);
+            showClock = bool("showClock", showClock);
+            showDirection = bool("showDirection", showDirection);
+            showTotems = bool("showTotems", showTotems);
+            showActiveModules = bool("showActiveModules", showActiveModules);
             particleDensity = Math.max(0.1f, Math.min(1.0f, number("particleDensity", 0.65f)));
             brandX = integer("brandX", 8); brandY = integer("brandY", 8);
             fpsX = integer("fpsX", 8); fpsY = integer("fpsY", 32);
@@ -122,6 +132,11 @@ public final class VisualsConfig {
         VALUES.setProperty("showBrand", Boolean.toString(showBrand));
         VALUES.setProperty("autoSprint", Boolean.toString(autoSprint));
         VALUES.setProperty("guiAnimations", Boolean.toString(guiAnimations));
+        VALUES.setProperty("showKeystrokes", Boolean.toString(showKeystrokes));
+        VALUES.setProperty("showClock", Boolean.toString(showClock));
+        VALUES.setProperty("showDirection", Boolean.toString(showDirection));
+        VALUES.setProperty("showTotems", Boolean.toString(showTotems));
+        VALUES.setProperty("showActiveModules", Boolean.toString(showActiveModules));
         VALUES.setProperty("particleDensity", Float.toString(particleDensity));
         VALUES.setProperty("brandX", Integer.toString(brandX)); VALUES.setProperty("brandY", Integer.toString(brandY));
         VALUES.setProperty("fpsX", Integer.toString(fpsX)); VALUES.setProperty("fpsY", Integer.toString(fpsY));
