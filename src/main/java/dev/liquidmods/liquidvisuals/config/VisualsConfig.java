@@ -25,6 +25,11 @@ public final class VisualsConfig {
     public static boolean sneakDust = false;
     public static boolean orbitingRunes = false;
     public static boolean lowPerformance = false;
+    public static boolean showHud = true;
+    public static boolean showArmor = true;
+    public static boolean showCoords = true;
+    public static boolean showPing = true;
+    public static boolean showFps = true;
     public static float particleDensity = 0.65f;
 
     private VisualsConfig() {}
@@ -45,6 +50,11 @@ public final class VisualsConfig {
                 sneakDust = bool("sneakDust", sneakDust);
                 orbitingRunes = bool("orbitingRunes", orbitingRunes);
                 lowPerformance = bool("lowPerformance", lowPerformance);
+                showHud = bool("showHud", showHud);
+                showArmor = bool("showArmor", showArmor);
+                showCoords = bool("showCoords", showCoords);
+                showPing = bool("showPing", showPing);
+                showFps = bool("showFps", showFps);
                 particleDensity = Math.max(0.1f, Math.min(1.0f, Float.parseFloat(VALUES.getProperty("particleDensity", "0.65"))));
             } catch (IOException | NumberFormatException ignored) {
                 // Keep safe defaults if the config is malformed.
@@ -69,6 +79,11 @@ public final class VisualsConfig {
         VALUES.setProperty("sneakDust", Boolean.toString(sneakDust));
         VALUES.setProperty("orbitingRunes", Boolean.toString(orbitingRunes));
         VALUES.setProperty("lowPerformance", Boolean.toString(lowPerformance));
+        VALUES.setProperty("showHud", Boolean.toString(showHud));
+        VALUES.setProperty("showArmor", Boolean.toString(showArmor));
+        VALUES.setProperty("showCoords", Boolean.toString(showCoords));
+        VALUES.setProperty("showPing", Boolean.toString(showPing));
+        VALUES.setProperty("showFps", Boolean.toString(showFps));
         VALUES.setProperty("particleDensity", Float.toString(particleDensity));
         try {
             Files.createDirectories(FILE.getParent());
