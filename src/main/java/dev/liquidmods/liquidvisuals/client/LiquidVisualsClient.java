@@ -329,11 +329,15 @@ public final class LiquidVisualsClient implements ClientModInitializer {
         var player = mc.player;
         boolean creativeFlight = player.getAbilities().flying;
         boolean movingForward = mc.options.keyUp.isDown();
+        // Keep sprint active after take-off: jumping must not cancel Auto Sprint.
+        // Sprinting is allowed in the air; the game/server still applies its normal movement rules.
         boolean validMovement = movingForward
                 && !player.isCrouching()
                 && !player.isPassenger()
                 && !player.isUsingItem()
-                && (player.onGround() || creativeFlight);
+                && !player.isFallFlying()
+                && (!player.isSpectator())
+                && (player.onGround() || creativeFlight || player.isSprinting() || autoSprintApplied);
 
         if (validMovement) {
             player.setSprinting(true);
