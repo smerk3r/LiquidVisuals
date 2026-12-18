@@ -152,12 +152,12 @@ public final class LiquidVisualsClient implements ClientModInitializer {
         }
         if (VisualsConfig.showTotems) {
             int count = 0;
-            for (ItemStack stack : player.getInventory().items) {
+            for (int slot = 0; slot < 36; slot++) {
+                ItemStack stack = player.getInventory().getItem(slot);
                 if (stack.is(net.minecraft.world.item.Items.TOTEM_OF_UNDYING)) count += stack.getCount();
             }
-            for (ItemStack stack : player.getInventory().offhand) {
-                if (stack.is(net.minecraft.world.item.Items.TOTEM_OF_UNDYING)) count += stack.getCount();
-            }
+            ItemStack offhandTotem = player.getOffhandItem();
+            if (offhandTotem.is(net.minecraft.world.item.Items.TOTEM_OF_UNDYING)) count += offhandTotem.getCount();
             int x = mc.getWindow().getGuiScaledWidth() - 70;
             int y = mc.getWindow().getGuiScaledHeight() - 52;
             hudBox(g, x, y, 62, 22);
