@@ -30,6 +30,7 @@ public final class LiquidVisualsClient implements ClientModInitializer {
     private double previousZ;
     private boolean draggingHud;
     private boolean wasLeftMouseDown;
+    private boolean autoSprintApplied;
     private Widget draggedWidget;
     private double dragOffsetX;
     private double dragOffsetY;
@@ -56,6 +57,7 @@ public final class LiquidVisualsClient implements ClientModInitializer {
                 if (client.player != null) client.setScreen(new LiquidVisualsScreen());
             }
             tickHudDrag(client);
+            tickAutoSprint(client);
             tickEffects(client);
         });
     }
@@ -251,6 +253,33 @@ public final class LiquidVisualsClient implements ClientModInitializer {
             case PING -> { VisualsConfig.pingX = x; VisualsConfig.pingY = y; }
             case COORDS -> { VisualsConfig.coordsX = x; VisualsConfig.coordsY = y; }
             case ARMOR -> { VisualsConfig.armorX = x; VisualsConfig.armorY = y; }
+        }
+    }
+
+    private void tickAutoSprint(Minecraft mc) {
+        if (!VisualsConfig.autoSprint || mc.player == null || mc.screen != null) {
+            if (autoSprintApplied && mc.player != null) {
+                mc.player.setSprinting(false);
+                autoSprintApplied = false;
+            }
+            return;
+        }
+
+        var player = mc.player;
+        boolean creativeFlight = player.getAbilities().flying;
+        boolean movingForward = mc.options.keyUp.isDown();
+        boolean validMovement = movingForward
+                && !player.isCrouching()
+                && !player.isPassenger()
+                && !player.isUsingItem()
+                && (player.onGround() || creativeFlight);
+
+        if (validMovement) {
+            player.setSprinting(true);
+            autoSprintApplied = true;
+        } else if (autoSprintApplied) {
+            player.setSprinting(false);
+            autoSprintApplied = false;
         }
     }
 
