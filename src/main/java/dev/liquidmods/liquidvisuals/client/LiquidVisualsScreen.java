@@ -18,7 +18,7 @@ public final class LiquidVisualsScreen extends Screen {
     private static final int PANEL = 0xEF111522;
     private static final int CARD = 0xD91C2231;
     private static final int CARD_HOVER = 0xF02A3044;
-    private static final String[] TABS = {"Visuals", "Movement", "Player FX", "Performance", "HUD"};
+    private static final String[] TABS = {"Visuals", "Movement", "Player FX", "World", "Player", "Extras", "Performance", "HUD"};
     private int selectedTab;
     private int panelX, panelY, panelW, panelH;
     private int contentX, contentY, contentW;
@@ -66,6 +66,17 @@ public final class LiquidVisualsScreen extends Screen {
                 all.add(toggle("Reduced motion", "Use fewer and calmer particles", () -> VisualsConfig.reducedMotion, v -> VisualsConfig.reducedMotion = v));
             }
             case 3 -> {
+                all.add(toggle("World clock", "Show the in-game day time", () -> VisualsConfig.showClock, v -> VisualsConfig.showClock = v));
+                all.add(toggle("Compass", "Show the direction you are facing", () -> VisualsConfig.showDirection, v -> VisualsConfig.showDirection = v));
+            }
+            case 4 -> {
+                all.add(toggle("KeyStrokes", "Show pressed WASD keys on screen", () -> VisualsConfig.showKeystrokes, v -> VisualsConfig.showKeystrokes = v));
+                all.add(toggle("Totem counter", "Count totems in your inventory", () -> VisualsConfig.showTotems, v -> VisualsConfig.showTotems = v));
+            }
+            case 5 -> {
+                all.add(toggle("Active modules", "Show enabled LiquidVisuals modules", () -> VisualsConfig.showActiveModules, v -> VisualsConfig.showActiveModules = v));
+            }
+            case 6 -> {
                 all.add(toggle("GUI animations", "Smooth opening, hover and spring click effects", () -> VisualsConfig.guiAnimations, v -> VisualsConfig.guiAnimations = v));
                 all.add(toggle("FPS mode", "Stops LiquidVisuals decorative particles", () -> VisualsConfig.lowPerformance, v -> {
                     VisualsConfig.lowPerformance = v;
@@ -91,7 +102,7 @@ public final class LiquidVisualsScreen extends Screen {
                 all.add(action("Visual preset", "Turns on all visual effects", () -> applyPreset(1)));
                 all.add(action("Maximum FPS preset", "Disables all decorative particles", () -> applyPreset(2)));
             }
-            case 4 -> {
+            case 7 -> {
                 all.add(toggle("Show Liquid title", "Independent small title widget", () -> VisualsConfig.showBrand, v -> VisualsConfig.showBrand = v));
                 all.add(toggle("Show HUD", "Master switch for all HUD widgets", () -> VisualsConfig.showHud, v -> VisualsConfig.showHud = v));
                 all.add(toggle("Armor", "Separate armor durability widget", () -> VisualsConfig.showArmor, v -> VisualsConfig.showArmor = v));
