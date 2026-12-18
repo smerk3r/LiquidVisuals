@@ -1,38 +1,44 @@
 package dev.liquidmods.liquidvisuals.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.liquidmods.liquidvisuals.config.VisualsConfig;
 import dev.liquidmods.liquidvisuals.sound.LiquidSounds;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
-import com.mojang.blaze3d.platform.InputConstants;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.item.ItemStack;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import org.lwjgl.glfw.GLFW;
 
 public final class LiquidVisualsClient implements ClientModInitializer {
     private static KeyMapping openGui;
     private boolean wasOnGround = true;
-    private int trailTicks;
     private int skyTicks;
+    private boolean hasPreviousPosition;
     private double previousX;
     private double previousZ;
-    private boolean hasPreviousPosition;
     private boolean draggingHud;
-    private double hudDragOffsetX;
-    private double hudDragOffsetY;
     private boolean wasLeftMouseDown;
+    private Widget draggedWidget;
+    private double dragOffsetX;
+    private double dragOffsetY;
+
+    private enum Widget {
+        BRAND, FPS, PING, COORDS, ARMOR
+    }
+
+    private static final Widget[] WIDGETS = Widget.values();
 
     @Override
     public void onInitializeClient() {
@@ -43,10 +49,7 @@ public final class LiquidVisualsClient implements ClientModInitializer {
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("liquidvisuals", "status_hud"),
                 (graphics, deltaTracker) -> renderStatusHud(graphics));
         openGui = KeyBindingHelper.registerKeyBinding(new KeyMapping(
-                "key.liquidvisuals.open",
-                InputConstants.Type.KEYSYM,
-                GLFW.GLFW_KEY_RIGHT_SHIFT,
-                category
+                "key.liquidvisuals.open", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, category
         ));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (openGui.consumeClick()) {
@@ -57,159 +60,250 @@ public final class LiquidVisualsClient implements ClientModInitializer {
         });
     }
 
-    private static void renderStatusHud(GuiGraphics graphics) {
-        Minecraft client = Minecraft.getInstance();
-        if (!VisualsConfig.showHud || client.player == null || client.level == null) return;
+    private static void renderStatusHud(GuiGraphics g) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!VisualsConfig.showHud || mc.player == null || mc.level == null) return;
+        var player = mc.player;
 
-        var player = client.player;
-        int width = 190;
-        int height = 39 + (VisualsConfig.showCoords ? 18 : 0) + (VisualsConfig.showArmor ? 22 : 0);
-        int x = Math.max(2, Math.min(VisualsConfig.hudX, client.getWindow().getGuiScaledWidth() - width - 2));
-        int y = Math.max(2, Math.min(VisualsConfig.hudY, client.getWindow().getGuiScaledHeight() - height - 2));
-
-        rounded(graphics, x, y, width, height, 9, 0xD9111422);
-        rounded(graphics, x + 1, y + 1, width - 2, 37, 8, 0xE91D1B30);
-        rounded(graphics, x + 8, y + 8, 22, 22, 7, 0xFF7654B7);
-        graphics.drawCenteredString(client.font, "L", x + 19, y + 15, 0xFFFFFFFF);
-        graphics.drawString(client.font, "LIQUID VISUALS", x + 37, y + 7, 0xFFF0E8FF, false);
-
-        int textX = x + 37;
+        if (VisualsConfig.showBrand) {
+            int x = clampX(VisualsConfig.brandX, 94, mc);
+            int y = clampY(VisualsConfig.brandY, 20, mc);
+            widget(g, x, y, 94, 20);
+            rounded(g, x + 3, y + 3, 14, 14, 5, 0xFF7956C5);
+            g.drawCenteredString(mc.font, "L", x + 10, y + 6, 0xFFFFFFFF);
+            g.drawString(mc.font, "LIQUID", x + 22, y + 6, 0xFFF3EEFF, false);
+            dragHint(g, mc, x, y, 94);
+        }
         if (VisualsConfig.showFps) {
-            String fps = client.getFps() + " FPS";
-            graphics.drawString(client.font, fps, textX, y + 21, 0xFF9BE5BD, false);
-            textX += client.font.width(fps) + 10;
+            int x = clampX(VisualsConfig.fpsX, 53, mc);
+            int y = clampY(VisualsConfig.fpsY, 20, mc);
+            widget(g, x, y, 53, 20);
+            g.drawString(mc.font, "FPS", x + 5, y + 6, 0xFFBDA7FF, false);
+            g.drawString(mc.font, Integer.toString(mc.getFps()), x + 27, y + 6, 0xFFFFFFFF, false);
+            dragHint(g, mc, x, y, 53);
         }
-        if (VisualsConfig.showPing && client.getConnection() != null) {
-            var info = client.getConnection().getPlayerInfo(player.getUUID());
-            if (info != null) graphics.drawString(client.font, info.getLatency() + " ms", textX, y + 21, 0xFFB8C9FF, false);
-        }
-
-        int lineY = y + 42;
-        if (VisualsConfig.showCoords) {
-            rounded(graphics, x + 5, lineY, width - 10, 15, 5, 0xA52A2D40);
-            String coords = String.format(java.util.Locale.ROOT, "XYZ  %.1f  %.1f  %.1f",
-                    player.getX(), player.getY(), player.getZ());
-            graphics.drawString(client.font, coords, x + 11, lineY + 4, 0xFFE2E2EA, false);
-            lineY += 18;
-        }
-        if (VisualsConfig.showArmor) {
-            EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
-            int slotX = x + 5;
-            for (EquipmentSlot slot : slots) {
-                ItemStack stack = player.getItemBySlot(slot);
-                rounded(graphics, slotX, lineY, 43, 19, 5, 0xA52A2D40);
-                if (!stack.isEmpty()) {
-                    int max = stack.getMaxDamage();
-                    int remaining = max > 0 ? Math.max(0, 100 - stack.getDamageValue() * 100 / max) : 100;
-                    int color = remaining <= 20 ? 0xFFFF7777 : remaining <= 50 ? 0xFFFFD27A : 0xFF91E5B0;
-                    graphics.renderItem(stack, slotX + 2, lineY + 1);
-                    graphics.drawString(client.font, remaining + "%", slotX + 22, lineY + 6, color, false);
-                } else {
-                    graphics.drawCenteredString(client.font, "—", slotX + 21, lineY + 6, 0xFF777D91);
-                }
-                slotX += 45;
+        if (VisualsConfig.showPing && mc.getConnection() != null) {
+            var info = mc.getConnection().getPlayerInfo(player.getUUID());
+            if (info != null) {
+                int x = clampX(VisualsConfig.pingX, 59, mc);
+                int y = clampY(VisualsConfig.pingY, 20, mc);
+                widget(g, x, y, 59, 20);
+                g.drawString(mc.font, "PING", x + 5, y + 6, 0xFFBDA7FF, false);
+                g.drawString(mc.font, info.getLatency() + "", x + 31, y + 6, 0xFFFFFFFF, false);
+                dragHint(g, mc, x, y, 59);
             }
         }
-
-        if (client.screen instanceof ChatScreen) {
-            graphics.drawString(client.font, "DRAG HUD", x + width - 57, y + 7, 0xFFBCA6FF, false);
+        if (VisualsConfig.showCoords) {
+            int x = clampX(VisualsConfig.coordsX, 112, mc);
+            int y = clampY(VisualsConfig.coordsY, 20, mc);
+            widget(g, x, y, 112, 20);
+            String xyz = String.format(java.util.Locale.ROOT, "%.0f  %.0f  %.0f",
+                    player.getX(), player.getY(), player.getZ());
+            g.drawString(mc.font, "XYZ", x + 5, y + 6, 0xFFBDA7FF, false);
+            g.drawString(mc.font, xyz, x + 27, y + 6, 0xFFFFFFFF, false);
+            dragHint(g, mc, x, y, 112);
+        }
+        if (VisualsConfig.showArmor) {
+            int x = clampX(VisualsConfig.armorX, 112, mc);
+            int y = clampY(VisualsConfig.armorY, 22, mc);
+            widget(g, x, y, 112, 22);
+            EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+            for (int i = 0; i < slots.length; i++) {
+                ItemStack stack = player.getItemBySlot(slots[i]);
+                int sx = x + 3 + i * 27;
+                if (!stack.isEmpty()) {
+                    int max = stack.getMaxDamage();
+                    int left = max > 0 ? Math.max(0, 100 - stack.getDamageValue() * 100 / max) : 100;
+                    int color = left <= 20 ? 0xFFFF7777 : left <= 50 ? 0xFFFFD27A : 0xFF91E5B0;
+                    g.renderItem(stack, sx, y + 3);
+                    g.drawString(mc.font, left + "%", sx + 17, y + 7, color, false);
+                } else {
+                    g.drawCenteredString(mc.font, "—", sx + 10, y + 7, 0xFF85899B);
+                }
+            }
+            dragHint(g, mc, x, y, 112);
         }
     }
 
-    private static void rounded(GuiGraphics graphics, int x, int y, int width, int height, int radius, int color) {
-        int r = Math.min(radius, Math.min(width, height) / 2);
-        for (int row = 0; row < height; row++) {
+    private static void widget(GuiGraphics g, int x, int y, int w, int h) {
+        rounded(g, x, y, w, h, 6, 0xD9141725);
+        rounded(g, x + 1, y + 1, w - 2, h - 2, 5, 0xB9232638);
+    }
+
+    private static void dragHint(GuiGraphics g, Minecraft mc, int x, int y, int w) {
+        if (mc.screen instanceof ChatScreen) g.fill(x, y, x + w, y + 1, 0xFFB69AFF);
+    }
+
+    private static int clampX(int x, int w, Minecraft mc) {
+        return Math.max(0, Math.min(x, mc.getWindow().getGuiScaledWidth() - w));
+    }
+
+    private static int clampY(int y, int h, Minecraft mc) {
+        return Math.max(0, Math.min(y, mc.getWindow().getGuiScaledHeight() - h));
+    }
+
+    private static void rounded(GuiGraphics g, int x, int y, int w, int h, int radius, int color) {
+        int r = Math.min(radius, Math.min(w, h) / 2);
+        for (int row = 0; row < h; row++) {
             int inset = 0;
             if (row < r) {
                 double dy = r - row - 0.5;
                 inset = (int) Math.ceil(r - Math.sqrt(Math.max(0, r * r - dy * dy)));
-            } else if (row >= height - r) {
-                double dy = row - (height - r) + 0.5;
+            } else if (row >= h - r) {
+                double dy = row - (h - r) + 0.5;
                 inset = (int) Math.ceil(r - Math.sqrt(Math.max(0, r * r - dy * dy)));
             }
-            graphics.fill(x + inset, y + row, x + width - inset, y + row + 1, color);
+            g.fill(x + inset, y + row, x + w - inset, y + row + 1, color);
         }
     }
 
-    private void tickHudDrag(Minecraft client) {
-        if (!(client.screen instanceof ChatScreen) || !VisualsConfig.showHud) {
+    private void tickHudDrag(Minecraft mc) {
+        if (!(mc.screen instanceof ChatScreen) || !VisualsConfig.showHud) {
             if (draggingHud) VisualsConfig.save();
             draggingHud = false;
+            draggedWidget = null;
             wasLeftMouseDown = false;
             return;
         }
-        double scaleX = (double) client.getWindow().getGuiScaledWidth() / client.getWindow().getWidth();
-        double scaleY = (double) client.getWindow().getGuiScaledHeight() / client.getWindow().getHeight();
-        double mouseX = client.mouseHandler.xpos() * scaleX;
-        double mouseY = client.mouseHandler.ypos() * scaleY;
-        boolean down = client.mouseHandler.isLeftPressed();
 
-        int hudW = 190;
-        int hudH = 39 + (VisualsConfig.showCoords ? 18 : 0) + (VisualsConfig.showArmor ? 22 : 0);
+        double sx = (double) mc.getWindow().getGuiScaledWidth() / mc.getWindow().getWidth();
+        double sy = (double) mc.getWindow().getGuiScaledHeight() / mc.getWindow().getHeight();
+        double mx = mc.mouseHandler.xpos() * sx;
+        double my = mc.mouseHandler.ypos() * sy;
+        boolean down = mc.mouseHandler.isLeftPressed();
+
         if (down && !wasLeftMouseDown) {
-            int hx = VisualsConfig.hudX;
-            int hy = VisualsConfig.hudY;
-            if (mouseX >= hx && mouseX <= hx + hudW && mouseY >= hy && mouseY <= hy + hudH) {
-                draggingHud = true;
-                hudDragOffsetX = mouseX - hx;
-                hudDragOffsetY = mouseY - hy;
+            for (int i = WIDGETS.length - 1; i >= 0; i--) {
+                Widget w = WIDGETS[i];
+                if (!widgetEnabled(w)) continue;
+                int x = widgetX(w), y = widgetY(w), width = widgetWidth(w), height = widgetHeight(w);
+                if (mx >= x && mx <= x + width && my >= y && my <= y + height) {
+                    draggingHud = true;
+                    draggedWidget = w;
+                    dragOffsetX = mx - x;
+                    dragOffsetY = my - y;
+                    break;
+                }
             }
         }
-        if (down && draggingHud) {
-            VisualsConfig.hudX = (int) Math.max(0, Math.min(client.getWindow().getGuiScaledWidth() - hudW, mouseX - hudDragOffsetX));
-            VisualsConfig.hudY = (int) Math.max(0, Math.min(client.getWindow().getGuiScaledHeight() - hudH, mouseY - hudDragOffsetY));
+        if (down && draggingHud && draggedWidget != null) {
+            int x = (int) (mx - dragOffsetX);
+            int y = (int) (my - dragOffsetY);
+            setWidgetPosition(draggedWidget,
+                    Math.max(0, Math.min(mc.getWindow().getGuiScaledWidth() - widgetWidth(draggedWidget), x)),
+                    Math.max(0, Math.min(mc.getWindow().getGuiScaledHeight() - widgetHeight(draggedWidget), y)));
         }
         if (!down && wasLeftMouseDown && draggingHud) {
             draggingHud = false;
+            draggedWidget = null;
             VisualsConfig.save();
         }
         wasLeftMouseDown = down;
     }
 
-    private void tickEffects(Minecraft client) {
-        if (client.level == null || client.player == null || client.isPaused()) return;
-        var player = client.player;
-        var level = client.level;
+    private static boolean widgetEnabled(Widget w) {
+        return switch (w) {
+            case BRAND -> VisualsConfig.showBrand;
+            case FPS -> VisualsConfig.showFps;
+            case PING -> VisualsConfig.showPing;
+            case COORDS -> VisualsConfig.showCoords;
+            case ARMOR -> VisualsConfig.showArmor;
+        };
+    }
+
+    private static int widgetWidth(Widget w) {
+        return switch (w) {
+            case BRAND -> 94;
+            case FPS -> 53;
+            case PING -> 59;
+            case COORDS, ARMOR -> 112;
+        };
+    }
+
+    private static int widgetHeight(Widget w) {
+        return w == Widget.ARMOR ? 22 : 20;
+    }
+
+    private static int widgetX(Widget w) {
+        return switch (w) {
+            case BRAND -> VisualsConfig.brandX;
+            case FPS -> VisualsConfig.fpsX;
+            case PING -> VisualsConfig.pingX;
+            case COORDS -> VisualsConfig.coordsX;
+            case ARMOR -> VisualsConfig.armorX;
+        };
+    }
+
+    private static int widgetY(Widget w) {
+        return switch (w) {
+            case BRAND -> VisualsConfig.brandY;
+            case FPS -> VisualsConfig.fpsY;
+            case PING -> VisualsConfig.pingY;
+            case COORDS -> VisualsConfig.coordsY;
+            case ARMOR -> VisualsConfig.armorY;
+        };
+    }
+
+    private static void setWidgetPosition(Widget w, int x, int y) {
+        switch (w) {
+            case BRAND -> { VisualsConfig.brandX = x; VisualsConfig.brandY = y; }
+            case FPS -> { VisualsConfig.fpsX = x; VisualsConfig.fpsY = y; }
+            case PING -> { VisualsConfig.pingX = x; VisualsConfig.pingY = y; }
+            case COORDS -> { VisualsConfig.coordsX = x; VisualsConfig.coordsY = y; }
+            case ARMOR -> { VisualsConfig.armorX = x; VisualsConfig.armorY = y; }
+        }
+    }
+
+    private void tickEffects(Minecraft mc) {
+        if (mc.level == null || mc.player == null || mc.isPaused()) return;
+        var player = mc.player;
+        var level = mc.level;
         RandomSource random = level.random;
         boolean onGround = player.onGround();
         Vec3 pos = player.position();
-        boolean movedHorizontally = hasPreviousPosition
+        boolean moved = hasPreviousPosition
                 && (Math.abs(pos.x - previousX) + Math.abs(pos.z - previousZ)) > 0.001;
         previousX = pos.x;
         previousZ = pos.z;
         hasPreviousPosition = true;
 
-        int skyInterval = VisualsConfig.lowPerformance ? 7 : 2;
-        if (VisualsConfig.skyParticles && ++skyTicks >= skyInterval) {
+        // Performance mode avoids creating decorative particles at all.
+        if (VisualsConfig.lowPerformance) {
+            wasOnGround = onGround;
+            return;
+        }
+
+        int interval = VisualsConfig.reducedMotion ? 5 : 2;
+        if (VisualsConfig.skyParticles && ++skyTicks >= interval) {
             skyTicks = 0;
-            float density = VisualsConfig.lowPerformance ? Math.min(0.35f, VisualsConfig.particleDensity) : VisualsConfig.particleDensity;
-            int attempts = VisualsConfig.reducedMotion ? 1 : 3;
+            float density = Math.max(0.1f, VisualsConfig.particleDensity);
+            int attempts = VisualsConfig.reducedMotion ? 1 : 2;
             for (int i = 0; i < attempts; i++) {
                 if (random.nextFloat() < density) {
-                    ParticleOptions particle = random.nextBoolean() ? ParticleTypes.END_ROD : ParticleTypes.WITCH;
+                    ParticleOptions type = random.nextBoolean() ? ParticleTypes.END_ROD : ParticleTypes.WITCH;
                     double angle = random.nextDouble() * Math.PI * 2.0;
-                    double radius = 3.0 + random.nextDouble() * 7.0;
-                    level.addParticle(particle, pos.x + Math.cos(angle) * radius,
-                            pos.y + 2.0 + random.nextDouble() * 5.0,
+                    double radius = 3.0 + random.nextDouble() * 5.0;
+                    level.addParticle(type, pos.x + Math.cos(angle) * radius,
+                            pos.y + 2.0 + random.nextDouble() * 4.0,
                             pos.z + Math.sin(angle) * radius, 0.0, 0.006, 0.0);
                 }
             }
         }
         if (VisualsConfig.jumpBurst && wasOnGround && !onGround && player.getDeltaMovement().y > 0.12)
-            ring(level, pos.x, pos.y + 0.08, pos.z, ParticleTypes.PORTAL, 14);
+            ring(level, pos.x, pos.y + 0.08, pos.z, ParticleTypes.PORTAL, 12);
         if (VisualsConfig.landingRing && !wasOnGround && onGround)
-            ring(level, pos.x, pos.y + 0.08, pos.z, ParticleTypes.CLOUD, 20);
-        if (VisualsConfig.walkingTrail && onGround && movedHorizontally && ++trailTicks % 3 == 0)
-            level.addParticle(ParticleTypes.END_ROD, pos.x, pos.y + 0.08, pos.z, 0, 0.025, 0);
-        if (VisualsConfig.sprintTrail && player.isSprinting() && onGround && player.tickCount % (VisualsConfig.lowPerformance ? 8 : 3) == 0)
+            ring(level, pos.x, pos.y + 0.08, pos.z, ParticleTypes.CLOUD, 16);
+        if (VisualsConfig.walkingTrail && onGround && moved && player.tickCount % 4 == 0)
+            level.addParticle(ParticleTypes.END_ROD, pos.x, pos.y + 0.08, pos.z, 0, 0.02, 0);
+        if (VisualsConfig.sprintTrail && player.isSprinting() && onGround && player.tickCount % 5 == 0)
             level.addParticle(ParticleTypes.CRIT, pos.x + (random.nextDouble() - .5) * .45, pos.y + .12,
                     pos.z + (random.nextDouble() - .5) * .45, 0, .025, 0);
-        if (VisualsConfig.waterBubbles && player.isInWater() && player.tickCount % 5 == 0)
+        if (VisualsConfig.waterBubbles && player.isInWater() && player.tickCount % 7 == 0)
             level.addParticle(ParticleTypes.BUBBLE, pos.x + (random.nextDouble() - .5) * .6,
                     pos.y + .35 + random.nextDouble() * .8, pos.z + (random.nextDouble() - .5) * .6, 0, .025, 0);
-        if (VisualsConfig.sneakDust && player.isCrouching() && onGround && player.tickCount % 8 == 0)
+        if (VisualsConfig.sneakDust && player.isCrouching() && onGround && player.tickCount % 10 == 0)
             level.addParticle(ParticleTypes.CLOUD, pos.x, pos.y + .06, pos.z, 0, .008, 0);
-        if (VisualsConfig.orbitingRunes && !VisualsConfig.lowPerformance && !VisualsConfig.reducedMotion && player.tickCount % 4 == 0) {
+        if (VisualsConfig.orbitingRunes && !VisualsConfig.reducedMotion && player.tickCount % 5 == 0) {
             double angle = player.tickCount * .11;
             for (int i = 0; i < 3; i++) {
                 double a = angle + i * (Math.PI * 2.0 / 3.0);
@@ -217,7 +311,7 @@ public final class LiquidVisualsClient implements ClientModInitializer {
                         pos.y + .55 + Math.sin(angle * 1.4 + i) * .25, pos.z + Math.sin(a) * .85, 0, .012, 0);
             }
         }
-        if (VisualsConfig.playerAura && ++trailTicks % 5 == 0) {
+        if (VisualsConfig.playerAura && !VisualsConfig.reducedMotion && player.tickCount % 7 == 0) {
             double angle = player.tickCount * 0.16;
             level.addParticle(ParticleTypes.WITCH, pos.x + Math.cos(angle) * .72,
                     pos.y + 0.8 + random.nextDouble() * 1.2, pos.z + Math.sin(angle) * .72, 0, 0.015, 0);
@@ -227,7 +321,6 @@ public final class LiquidVisualsClient implements ClientModInitializer {
 
     private static void ring(net.minecraft.client.multiplayer.ClientLevel level, double x, double y, double z,
                              ParticleOptions type, int count) {
-        if (VisualsConfig.reducedMotion) count = Math.max(6, count / 2);
         for (int i = 0; i < count; i++) {
             double angle = Math.PI * 2.0 * i / count;
             double radius = 0.45 + (i % 3) * 0.08;
@@ -237,10 +330,10 @@ public final class LiquidVisualsClient implements ClientModInitializer {
     }
 
     public static void playClick() {
-        Minecraft client = Minecraft.getInstance();
-        if (VisualsConfig.guiSounds && client.player != null && client.level != null) {
-            client.level.playLocalSound(client.player.getX(), client.player.getY(), client.player.getZ(),
-                    LiquidSounds.UI_CLICK, SoundSource.MASTER, 0.45f, 1.15f, false);
+        Minecraft mc = Minecraft.getInstance();
+        if (VisualsConfig.guiSounds && mc.player != null && mc.level != null) {
+            mc.level.playLocalSound(mc.player.getX(), mc.player.getY(), mc.player.getZ(),
+                    LiquidSounds.UI_CLICK, SoundSource.MASTER, 0.35f, 1.1f, false);
         }
     }
 }
