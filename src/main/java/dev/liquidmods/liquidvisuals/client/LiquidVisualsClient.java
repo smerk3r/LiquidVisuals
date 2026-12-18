@@ -127,6 +127,69 @@ public final class LiquidVisualsClient implements ClientModInitializer {
         }
     }
 
+        if (VisualsConfig.showKeystrokes) {
+            int x = 8, y = mc.getWindow().getGuiScaledHeight() - 66;
+            hudBox(g, x, y, 78, 58);
+            keyCap(g, mc, "W", x + 27, y + 4, mc.options.keyUp.isDown());
+            keyCap(g, mc, "A", x + 7, y + 25, mc.options.keyLeft.isDown());
+            keyCap(g, mc, "S", x + 27, y + 25, mc.options.keyDown.isDown());
+            keyCap(g, mc, "D", x + 47, y + 25, mc.options.keyRight.isDown());
+        }
+        if (VisualsConfig.showClock) {
+            long time = mc.level.getDayTime() % 24000L;
+            long hours = (time / 1000L + 6L) % 24L;
+            long minutes = (time % 1000L) * 60L / 1000L;
+            String clock = String.format(java.util.Locale.ROOT, "%02d:%02d", hours, minutes);
+            hudBox(g, 8, mc.getWindow().getGuiScaledHeight() - 91, 62, 20);
+            g.drawString(mc.font, "TIME", 13, mc.getWindow().getGuiScaledHeight() - 85, 0xFFBDA7FF, false);
+            g.drawString(mc.font, clock, 37, mc.getWindow().getGuiScaledHeight() - 85, 0xFFFFFFFF, false);
+        }
+        if (VisualsConfig.showDirection) {
+            String direction = player.getDirection().getName().toUpperCase(java.util.Locale.ROOT);
+            int x = mc.getWindow().getGuiScaledWidth() - 82;
+            int y = mc.getWindow().getGuiScaledHeight() - 26;
+            hudBox(g, x, y, 74, 20);
+            g.drawString(mc.font, "FACING", x + 5, y + 6, 0xFFBDA7FF, false);
+            g.drawString(mc.font, direction, x + 43, y + 6, 0xFFFFFFFF, false);
+        }
+        if (VisualsConfig.showTotems) {
+            int count = player.getInventory().count(net.minecraft.world.item.Items.TOTEM_OF_UNDYING);
+            int x = mc.getWindow().getGuiScaledWidth() - 70;
+            int y = mc.getWindow().getGuiScaledHeight() - 52;
+            hudBox(g, x, y, 62, 22);
+            g.renderItem(new ItemStack(net.minecraft.world.item.Items.TOTEM_OF_UNDYING), x + 4, y + 3);
+            g.drawString(mc.font, "x" + count, x + 27, y + 7, 0xFFFFFFFF, false);
+        }
+        if (VisualsConfig.showActiveModules) {
+            int y = 8;
+            String[] modules = {
+                    VisualsConfig.skyParticles ? "Sky Particles" : null,
+                    VisualsConfig.autoSprint ? "Auto Sprint" : null,
+                    VisualsConfig.playerAura ? "Player Aura" : null,
+                    VisualsConfig.orbitingRunes ? "Orbiting Runes" : null,
+                    VisualsConfig.showKeystrokes ? "KeyStrokes" : null
+            };
+            for (String module : modules) {
+                if (module == null) continue;
+                int w = mc.font.width(module) + 12;
+                int x = mc.getWindow().getGuiScaledWidth() - w - 8;
+                hudBox(g, x, y, w, 18);
+                g.drawString(mc.font, module, x + 6, y + 5, 0xFFEDE7FF, false);
+                y += 21;
+            }
+        }
+    }
+
+    private static void hudBox(GuiGraphics g, int x, int y, int w, int h) {
+        rounded(g, x, y, w, h, 5, 0xD9141725);
+        rounded(g, x + 1, y + 1, w - 2, h - 2, 4, 0xB9232638);
+    }
+
+    private static void keyCap(GuiGraphics g, Minecraft mc, String key, int x, int y, boolean pressed) {
+        rounded(g, x, y, 18, 18, 4, pressed ? 0xFF7655B5 : 0xFF303648);
+        g.drawCenteredString(mc.font, key, x + 9, y + 5, 0xFFFFFFFF);
+    }
+
     private static void widget(GuiGraphics g, int x, int y, int w, int h) {
         rounded(g, x, y, w, h, 6, 0xD9141725);
         rounded(g, x + 1, y + 1, w - 2, h - 2, 5, 0xB9232638);
