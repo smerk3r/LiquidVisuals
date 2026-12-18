@@ -30,44 +30,71 @@ public final class VisualsConfig {
     public static boolean showCoords = true;
     public static boolean showPing = true;
     public static boolean showFps = true;
+    public static boolean showBrand = true;
     public static float particleDensity = 0.65f;
-    public static int hudX = 8;
-    public static int hudY = 8;
+
+    // Each HUD widget has its own saved position.
+    public static int brandX = 8, brandY = 8;
+    public static int fpsX = 8, fpsY = 32;
+    public static int pingX = 64, pingY = 32;
+    public static int coordsX = 8, coordsY = 56;
+    public static int armorX = 8, armorY = 80;
 
     private VisualsConfig() {}
 
     public static void load() {
-        if (Files.exists(FILE)) {
-            try (InputStream input = Files.newInputStream(FILE)) {
-                VALUES.load(input);
-                skyParticles = bool("skyParticles", skyParticles);
-                jumpBurst = bool("jumpBurst", jumpBurst);
-                landingRing = bool("landingRing", landingRing);
-                walkingTrail = bool("walkingTrail", walkingTrail);
-                playerAura = bool("playerAura", playerAura);
-                guiSounds = bool("guiSounds", guiSounds);
-                reducedMotion = bool("reducedMotion", reducedMotion);
-                sprintTrail = bool("sprintTrail", sprintTrail);
-                waterBubbles = bool("waterBubbles", waterBubbles);
-                sneakDust = bool("sneakDust", sneakDust);
-                orbitingRunes = bool("orbitingRunes", orbitingRunes);
-                lowPerformance = bool("lowPerformance", lowPerformance);
-                showHud = bool("showHud", showHud);
-                showArmor = bool("showArmor", showArmor);
-                showCoords = bool("showCoords", showCoords);
-                showPing = bool("showPing", showPing);
-                showFps = bool("showFps", showFps);
-                particleDensity = Math.max(0.1f, Math.min(1.0f, Float.parseFloat(VALUES.getProperty("particleDensity", "0.65"))));
-                hudX = Integer.parseInt(VALUES.getProperty("hudX", "8"));
-                hudY = Integer.parseInt(VALUES.getProperty("hudY", "8"));
-            } catch (IOException | NumberFormatException ignored) {
-                // Keep safe defaults if the config is malformed.
-            }
+        if (!Files.exists(FILE)) return;
+        try (InputStream input = Files.newInputStream(FILE)) {
+            VALUES.clear();
+            VALUES.load(input);
+            skyParticles = bool("skyParticles", skyParticles);
+            jumpBurst = bool("jumpBurst", jumpBurst);
+            landingRing = bool("landingRing", landingRing);
+            walkingTrail = bool("walkingTrail", walkingTrail);
+            playerAura = bool("playerAura", playerAura);
+            guiSounds = bool("guiSounds", guiSounds);
+            reducedMotion = bool("reducedMotion", reducedMotion);
+            sprintTrail = bool("sprintTrail", sprintTrail);
+            waterBubbles = bool("waterBubbles", waterBubbles);
+            sneakDust = bool("sneakDust", sneakDust);
+            orbitingRunes = bool("orbitingRunes", orbitingRunes);
+            lowPerformance = bool("lowPerformance", lowPerformance);
+            showHud = bool("showHud", showHud);
+            showArmor = bool("showArmor", showArmor);
+            showCoords = bool("showCoords", showCoords);
+            showPing = bool("showPing", showPing);
+            showFps = bool("showFps", showFps);
+            showBrand = bool("showBrand", showBrand);
+            particleDensity = Math.max(0.1f, Math.min(1.0f, number("particleDensity", 0.65f)));
+            brandX = integer("brandX", 8); brandY = integer("brandY", 8);
+            fpsX = integer("fpsX", 8); fpsY = integer("fpsY", 32);
+            pingX = integer("pingX", 64); pingY = integer("pingY", 32);
+            coordsX = integer("coordsX", 8); coordsY = integer("coordsY", 56);
+            armorX = integer("armorX", 8); armorY = integer("armorY", 80);
+        } catch (IOException | NumberFormatException ignored) {
+            // Keep safe defaults if the config is malformed.
         }
     }
 
     private static boolean bool(String key, boolean fallback) {
         return Boolean.parseBoolean(VALUES.getProperty(key, Boolean.toString(fallback)));
+    }
+
+    private static int integer(String key, int fallback) {
+        return Integer.parseInt(VALUES.getProperty(key, Integer.toString(fallback)));
+    }
+
+    private static float number(String key, float fallback) {
+        return Float.parseFloat(VALUES.getProperty(key, Float.toString(fallback)));
+    }
+
+    public static void resetHudPositions() {
+        brandX = 8; brandY = 8;
+        fpsX = 8; fpsY = 32;
+        pingX = 64; pingY = 32;
+        coordsX = 8; coordsY = 56;
+        armorX = 8; armorY = 80;
+        save();
     }
 
     public static void save() {
@@ -88,9 +115,13 @@ public final class VisualsConfig {
         VALUES.setProperty("showCoords", Boolean.toString(showCoords));
         VALUES.setProperty("showPing", Boolean.toString(showPing));
         VALUES.setProperty("showFps", Boolean.toString(showFps));
+        VALUES.setProperty("showBrand", Boolean.toString(showBrand));
         VALUES.setProperty("particleDensity", Float.toString(particleDensity));
-        VALUES.setProperty("hudX", Integer.toString(hudX));
-        VALUES.setProperty("hudY", Integer.toString(hudY));
+        VALUES.setProperty("brandX", Integer.toString(brandX)); VALUES.setProperty("brandY", Integer.toString(brandY));
+        VALUES.setProperty("fpsX", Integer.toString(fpsX)); VALUES.setProperty("fpsY", Integer.toString(fpsY));
+        VALUES.setProperty("pingX", Integer.toString(pingX)); VALUES.setProperty("pingY", Integer.toString(pingY));
+        VALUES.setProperty("coordsX", Integer.toString(coordsX)); VALUES.setProperty("coordsY", Integer.toString(coordsY));
+        VALUES.setProperty("armorX", Integer.toString(armorX)); VALUES.setProperty("armorY", Integer.toString(armorY));
         try {
             Files.createDirectories(FILE.getParent());
             try (OutputStream output = Files.newOutputStream(FILE)) {
