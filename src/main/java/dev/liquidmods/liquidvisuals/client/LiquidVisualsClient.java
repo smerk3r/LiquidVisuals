@@ -125,8 +125,6 @@ public final class LiquidVisualsClient implements ClientModInitializer {
             }
             dragHint(g, mc, x, y, 112);
         }
-    }
-
         if (VisualsConfig.showKeystrokes) {
             int x = 8, y = mc.getWindow().getGuiScaledHeight() - 66;
             hudBox(g, x, y, 78, 58);
