@@ -30,6 +30,22 @@ jobs:
         run: gradle --no-daemon clean build
       - name: Verify expected JAR exists
         run: test -s build/libs/LiquidVisuals-1.21.11.jar
+      - name: Publish LiquidVisuals v3.0 release asset
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v3.0
+          name: LiquidVisuals v3.0
+          body: |
+            ## LiquidVisuals v3.0
+            - Fabric mod for Minecraft 1.21.11
+            - Animated Liquid Glass GUI and HUD modules
+            - KeyStrokes, world clock, compass and totem counter
+            - Visual-only features; no cheats
+          files: build/libs/LiquidVisuals-1.21.11.jar
+          draft: false
+          prerelease: false
+          overwrite_files: true
       - name: Publish LiquidVisuals v2.0 release and tag
         if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
