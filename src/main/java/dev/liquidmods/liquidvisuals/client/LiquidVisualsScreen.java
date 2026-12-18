@@ -47,6 +47,7 @@ public final class LiquidVisualsScreen extends Screen {
                 all.add(toggle("Water bubbles", "Small bubbles while swimming", () -> VisualsConfig.waterBubbles, v -> VisualsConfig.waterBubbles = v));
             }
             case 1 -> {
+                all.add(toggle("Auto sprint", "Sprint while holding W on ground and in creative flight", () -> VisualsConfig.autoSprint, v -> VisualsConfig.autoSprint = v));
                 all.add(toggle("Jump burst", "Particles when you jump", () -> VisualsConfig.jumpBurst, v -> VisualsConfig.jumpBurst = v));
                 all.add(toggle("Walking trail", "A small trail while walking", () -> VisualsConfig.walkingTrail, v -> VisualsConfig.walkingTrail = v));
                 all.add(toggle("Sprint sparks", "Particles while sprinting", () -> VisualsConfig.sprintTrail, v -> VisualsConfig.sprintTrail = v));
