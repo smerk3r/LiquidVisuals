@@ -3,7 +3,7 @@
   "id": "su35opt",
   "version": "${version}",
   "name": "SU-35 OPT",
-  "description": "Lightweight client performance profile with a minimal FPS counter.",
+  "description": "Client performance profile and Liquidum local chunk surface cache. Sodium is required.",
   "authors": ["smerk3r", "ItzRealJudelow", "ItzRealJudeloww"],
   "contact": {
     "sources": "https://github.com/smerk3r/LiquidVisuals"
@@ -14,9 +14,10 @@
     "client": ["dev.liquidmods.liquidvisuals.client.LiquidVisualsClient"]
   },
   "depends": {
-    "fabricloader": ">=0.18.1",
+    "fabricloader": ">=0.18.4",
     "minecraft": "1.21.11",
     "java": ">=21",
-    "fabric-api": "*"
+    "fabric-api": "*",
+    "sodium": ">=0.8.15"
   }
 }
