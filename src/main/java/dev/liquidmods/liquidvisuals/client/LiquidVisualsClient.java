@@ -138,8 +138,7 @@ public final class LiquidVisualsClient implements ClientModInitializer {
         String[] labels = {
                 "FPS  " + fps,
                 "PING  " + (ping < 0 ? "--" : ping + " ms"),
-                "LMB  " + LEFT_CLICKS.size() + " CPS",
-                "RMB  " + RIGHT_CLICKS.size() + " CPS"
+                LEFT_CLICKS.size() + " | " + RIGHT_CLICKS.size() + " CPS"
         };
 
         int textWidth = 0;
@@ -147,7 +146,7 @@ public final class LiquidVisualsClient implements ClientModInitializer {
             textWidth = Math.max(textWidth, client.font.width(label));
         }
         int panelWidth = textWidth + 18;
-        int panelHeight = 58;
+        int panelHeight = 49;
         int right = client.getWindow().getGuiScaledWidth() - 8;
         int bottom = client.getWindow().getGuiScaledHeight() - 8;
         int left = right - panelWidth;
