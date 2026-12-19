@@ -38,5 +38,5 @@ jar {
 }
 
 tasks.named('remapJar') {
-    archiveFileName = 'LiquidVisuals-1.21.11.jar'
+    archiveFileName = 'SU-35-OPT-1.21.11.jar'
 }
