@@ -1,11 +1,13 @@
 package dev.liquidmods.liquidvisuals.client;
 
-import com.mojang.blaze3d.platform.Window;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.resources.Identifier;
@@ -24,6 +26,8 @@ public final class LiquidVisualsClient implements ClientModInitializer {
     private static boolean wasLeftDown;
     private static boolean wasRightDown;
     private static boolean profileApplied;
+    private static boolean autoSprintEnabled;
+    private static KeyMapping autoSprintKey;
 
     @Override
     public void onInitializeClient() {
@@ -31,6 +35,11 @@ public final class LiquidVisualsClient implements ClientModInitializer {
                 Identifier.fromNamespaceAndPath("su35opt", "performance_hud"),
                 (graphics, deltaTracker) -> renderPerformanceHud(graphics)
         );
+
+        autoSprintKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+                "key.su35opt.autosprint", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V,
+                "category.su35opt"
+        ));
 
         ClientChunkEvents.CHUNK_LOAD.register((world, chunk) ->
                 SurfaceChunkCache.capture(world, chunk));
@@ -40,6 +49,10 @@ public final class LiquidVisualsClient implements ClientModInitializer {
                 applyPerformanceProfile(client);
                 profileApplied = true;
             }
+            while (autoSprintKey.consumeClick()) {
+                autoSprintEnabled = !autoSprintEnabled;
+            }
+            updateAutoSprint(client);
             updateClickCounters(client);
         });
     }
@@ -82,6 +95,23 @@ public final class LiquidVisualsClient implements ClientModInitializer {
         }
     }
 
+
+    private static void updateAutoSprint(Minecraft client) {
+        if (!autoSprintEnabled || client.player == null || client.screen != null) {
+            if (client.player != null && client.screen == null) {
+                client.player.setSprinting(false);
+            }
+            return;
+        }
+
+        var player = client.player;
+        boolean movingForward = player.input.forwardImpulse > 0.0F;
+        boolean canUseSprint = movingForward && !player.isCrouching()
+                && (player.getAbilities().flying || player.onGround()
+                    || player.getDeltaMovement().y < 0.0);
+        player.setSprinting(canUseSprint);
+    }
+
     private static void updateClickCounters(Minecraft client) {
         if (client.player == null || client.screen != null) {
             wasLeftDown = false;
@@ -89,8 +119,8 @@ public final class LiquidVisualsClient implements ClientModInitializer {
             return;
         }
 
-        Window window = client.getWindow();
-        long handle = window.getWindow();
+        long handle = GLFW.glfwGetCurrentContext();
+        if (handle == 0L) return;
         boolean leftDown = GLFW.glfwGetMouseButton(handle, GLFW.GLFW_MOUSE_BUTTON_LEFT)
                 == GLFW.GLFW_PRESS;
         boolean rightDown = GLFW.glfwGetMouseButton(handle, GLFW.GLFW_MOUSE_BUTTON_RIGHT)
