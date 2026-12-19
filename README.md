@@ -1,20 +1,21 @@
-# LiquidVisuals 1.1.0
+# SU-35 OPT 1.0.0
 
-Client-side visual effects mod for **Minecraft 1.21.11 + Fabric**. Opens with **Right Shift**.
+A lightweight client-side optimization mod for **Minecraft 1.21.11 + Fabric**.
 
-## Owners / credits
+## What it does
+- Applies a compact performance profile once when Minecraft starts.
+- Caps render distance at 12 chunks and simulation distance at 8 chunks when the current values are higher.
+- Reduces entity render distance scaling to 75% when it is higher.
+- Disables biome blending, chunk fade-in, ambient occlusion, and entity shadows.
+- Saves the changed video settings using Minecraft's normal options file.
+- Shows only a small FPS counter in-game.
+
+The mod has **no settings menu, keybinds, decorative effects, extra HUD modules, or gameplay automation**.
+
+## Owners
 - smerk3r
 - ItzRealJudelow
 - ItzRealJudeloww
-
-## Features
-- Dark purple glass-inspired settings screen with ON/OFF controls.
-- Ambient sky particles, jump burst rings and landing rings.
-- Walking trail, sprint sparks, water bubbles and crouch dust.
-- Orbiting magical runes and player aura.
-- Three instant presets: Default, Particles and Performance.
-- Reduced-motion mode and low-performance mode.
-- Settings persist in `.minecraft/config/liquidvisuals.properties`.
 
 ## Build
 Requirements: JDK 21 and Gradle 9.2.1.
@@ -23,18 +24,12 @@ Requirements: JDK 21 and Gradle 9.2.1.
 gradle --no-daemon clean build
 ```
 
-The installable remapped JAR is named **LiquidVisuals-1.21.11.jar** and is produced in `build/libs/`.
-
-## Download from GitHub Actions
-1. Open the [Actions page](https://github.com/smerk3r/LiquidVisuals/actions).
-2. Open the latest successful **Build LiquidVisuals** run.
-3. In **Artifacts**, download **LiquidVisuals-1.21.11**.
-4. Extract the downloaded ZIP and place `LiquidVisuals-1.21.11.jar` into `.minecraft/mods`.
+The remapped Fabric mod is produced as `build/libs/SU-35-OPT-1.21.11.jar`.
 
 ## Install
 1. Install Fabric Loader for Minecraft 1.21.11.
 2. Install Fabric API for Minecraft 1.21.11.
-3. Put `LiquidVisuals-1.21.11.jar` into `.minecraft/mods`.
-4. Launch the Fabric 1.21.11 profile and press **Right Shift**.
+3. Put `SU-35-OPT-1.21.11.jar` into `.minecraft/mods`.
+4. Launch the Fabric 1.21.11 profile.
 
-FPS gains depend on hardware, shaders, world and other mods; no fixed +100 FPS increase is guaranteed.
+FPS gains depend on hardware, resolution, shaders, world, and other installed mods. No fixed FPS increase is guaranteed. The optimization profile lowers some visual settings to reduce rendering load.
