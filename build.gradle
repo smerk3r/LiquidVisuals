@@ -1,5 +1,5 @@
 plugins {
-    id 'net.fabricmc.fabric-loom-remap' version '1.16.1'
+    id 'fabric-loom' version "${loom_version}"
     id 'maven-publish'
 }
 
@@ -24,7 +24,7 @@ dependencies {
     mappings loom.officialMojangMappings()
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
-    // Sodium is a separate required runtime mod, not bundled into this JAR.
+    // Sodium stays a required external runtime dependency; it is not bundled.
     modImplementation "maven.modrinth:AANobbMI:YDluZZCl"
 }
 
@@ -40,8 +40,13 @@ java {
     withSourcesJar()
 }
 
+tasks.withType(JavaCompile).configureEach {
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
 jar {
-    from('LICENSE') { rename { "${it}_${project.base.archivesName.get()}" } }
+    from('LICENSE') { rename { "${it}_${project.base.archives_name.get()}" } }
 }
 
 tasks.named('remapJar') {
