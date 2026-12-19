@@ -37,16 +37,16 @@ public final class LiquidVisualsClient implements ClientModInitializer {
         var options = client.options;
         boolean changed = false;
 
-        if (options.renderDistance().get() > 12) {
-            options.renderDistance().set(12);
+        if (options.renderDistance().get() > 10) {
+            options.renderDistance().set(10);
             changed = true;
         }
-        if (options.simulationDistance().get() > 8) {
-            options.simulationDistance().set(8);
+        if (options.simulationDistance().get() > 6) {
+            options.simulationDistance().set(6);
             changed = true;
         }
-        if (options.entityDistanceScaling().get() > 0.75) {
-            options.entityDistanceScaling().set(0.75);
+        if (options.entityDistanceScaling().get() > 0.65) {
+            options.entityDistanceScaling().set(0.65);
             changed = true;
         }
         if (options.biomeBlendRadius().get() > 0) {
@@ -75,7 +75,7 @@ public final class LiquidVisualsClient implements ClientModInitializer {
         Minecraft client = Minecraft.getInstance();
         String label = "FPS " + client.getFps();
         int width = client.font.width(label) + 12;
-        int left = (client.getWindow().getGuiScaledWidth() - width) / 2;
+        int left = 7;
         graphics.fill(left, 7, left + width, 25, 0xB8141722);
         graphics.fill(left, 7, left + 2, 25, 0xFF55D6A4);
         graphics.drawString(client.font, label, left + 6, 12, 0xFFFFFFFF, false);
