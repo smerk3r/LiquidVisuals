@@ -55,7 +55,10 @@ final class SurfaceChunkCache {
             }
         }
 
-        String dimension = world.dimension().location().toString().replace(':', '_');
+        // ResourceKey's mapped accessor differs between Minecraft mapping sets;
+        // toString() is available on every supported mapping and remains unique.
+        String dimension = world.dimension().toString()
+                .replaceAll("[^a-zA-Z0-9._-]", "_");
         Path file = FabricLoader.getInstance().getConfigDir()
                 .resolve("su35opt/cache")
                 .resolve(dimension)
