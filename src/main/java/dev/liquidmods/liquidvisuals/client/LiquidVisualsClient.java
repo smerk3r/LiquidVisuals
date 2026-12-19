@@ -1,25 +1,35 @@
 package dev.liquidmods.liquidvisuals.client;
 
+import com.mojang.blaze3d.platform.Window;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.resources.Identifier;
+import org.lwjgl.glfw.GLFW;
+
+import java.util.ArrayDeque;
+import java.util.Deque;
 
 /**
- * SU-35 OPT: lightweight client performance profile and Liquidum surface cache.
- * No screens, keybinds, decorative effects, or gameplay automation.
+ * SU-35 OPT: compact performance HUD, safe client settings profile and
+ * Liquidum local surface cache. Does not automate gameplay or send clicks.
  */
 public final class LiquidVisualsClient implements ClientModInitializer {
-    private boolean profileApplied;
+    private static final Deque<Long> LEFT_CLICKS = new ArrayDeque<>();
+    private static final Deque<Long> RIGHT_CLICKS = new ArrayDeque<>();
+    private static boolean wasLeftDown;
+    private static boolean wasRightDown;
+    private static boolean profileApplied;
 
     @Override
     public void onInitializeClient() {
         HudElementRegistry.addLast(
-                Identifier.fromNamespaceAndPath("su35opt", "fps_counter"),
-                (graphics, deltaTracker) -> renderFps(graphics)
+                Identifier.fromNamespaceAndPath("su35opt", "performance_hud"),
+                (graphics, deltaTracker) -> renderPerformanceHud(graphics)
         );
 
         ClientChunkEvents.CHUNK_LOAD.register((world, chunk) ->
@@ -30,6 +40,7 @@ public final class LiquidVisualsClient implements ClientModInitializer {
                 applyPerformanceProfile(client);
                 profileApplied = true;
             }
+            updateClickCounters(client);
         });
     }
 
@@ -71,13 +82,86 @@ public final class LiquidVisualsClient implements ClientModInitializer {
         }
     }
 
-    private static void renderFps(GuiGraphics graphics) {
+    private static void updateClickCounters(Minecraft client) {
+        if (client.player == null || client.screen != null) {
+            wasLeftDown = false;
+            wasRightDown = false;
+            return;
+        }
+
+        Window window = client.getWindow();
+        long handle = window.getWindow();
+        boolean leftDown = GLFW.glfwGetMouseButton(handle, GLFW.GLFW_MOUSE_BUTTON_LEFT)
+                == GLFW.GLFW_PRESS;
+        boolean rightDown = GLFW.glfwGetMouseButton(handle, GLFW.GLFW_MOUSE_BUTTON_RIGHT)
+                == GLFW.GLFW_PRESS;
+        long now = System.currentTimeMillis();
+
+        if (leftDown && !wasLeftDown) {
+            LEFT_CLICKS.addLast(now);
+        }
+        if (rightDown && !wasRightDown) {
+            RIGHT_CLICKS.addLast(now);
+        }
+        wasLeftDown = leftDown;
+        wasRightDown = rightDown;
+
+        pruneOldClicks(LEFT_CLICKS, now);
+        pruneOldClicks(RIGHT_CLICKS, now);
+    }
+
+    private static void pruneOldClicks(Deque<Long> clicks, long now) {
+        while (!clicks.isEmpty() && now - clicks.peekFirst() >= 1000L) {
+            clicks.removeFirst();
+        }
+    }
+
+    private static void renderPerformanceHud(GuiGraphics graphics) {
         Minecraft client = Minecraft.getInstance();
-        String label = "FPS " + client.getFps();
-        int width = client.font.width(label) + 12;
-        int left = 7;
-        graphics.fill(left, 7, left + width, 25, 0xB8141722);
-        graphics.fill(left, 7, left + 2, 25, 0xFF55D6A4);
-        graphics.drawString(client.font, label, left + 6, 12, 0xFFFFFFFF, false);
+        if (client.options.hideGui) {
+            return;
+        }
+
+        long now = System.currentTimeMillis();
+        pruneOldClicks(LEFT_CLICKS, now);
+        pruneOldClicks(RIGHT_CLICKS, now);
+
+        int fps = client.getFps();
+        int ping = -1;
+        if (client.player != null && client.getConnection() != null) {
+            PlayerInfo info = client.getConnection().getPlayerInfo(client.player.getUUID());
+            if (info != null) {
+                ping = Math.max(0, info.getLatency());
+            }
+        }
+
+        String[] labels = {
+                "FPS  " + fps,
+                "PING  " + (ping < 0 ? "--" : ping + " ms"),
+                "LMB  " + LEFT_CLICKS.size() + " CPS",
+                "RMB  " + RIGHT_CLICKS.size() + " CPS"
+        };
+
+        int textWidth = 0;
+        for (String label : labels) {
+            textWidth = Math.max(textWidth, client.font.width(label));
+        }
+        int panelWidth = textWidth + 18;
+        int panelHeight = 58;
+        int right = client.getWindow().getGuiScaledWidth() - 8;
+        int bottom = client.getWindow().getGuiScaledHeight() - 8;
+        int left = right - panelWidth;
+        int top = bottom - panelHeight;
+
+        graphics.fill(left, top, right, bottom, 0xC9141722);
+        graphics.fill(left, top, left + 2, bottom, 0xFF55D6A4);
+        graphics.drawString(client.font, "SU-35 OPT", left + 8, top + 5, 0xFF55D6A4, false);
+        graphics.fill(left + 8, top + 16, right - 7, top + 17, 0x6655D6A4);
+
+        for (int i = 0; i < labels.length; i++) {
+            int color = i == 0 ? 0xFFFFFFFF : 0xFFE0E5EF;
+            graphics.drawString(client.font, labels[i], left + 8, top + 21 + i * 9,
+                    color, false);
+        }
     }
 }
