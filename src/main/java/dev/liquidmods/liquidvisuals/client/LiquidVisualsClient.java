@@ -1,6 +1,7 @@
 package dev.liquidmods.liquidvisuals.client;
 
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.Minecraft;
@@ -8,7 +9,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.Identifier;
 
 /**
- * SU-35 OPT: lightweight client-side performance profile with a tiny FPS counter.
+ * SU-35 OPT: lightweight client performance profile and Liquidum surface cache.
  * No screens, keybinds, decorative effects, or gameplay automation.
  */
 public final class LiquidVisualsClient implements ClientModInitializer {
@@ -20,6 +21,9 @@ public final class LiquidVisualsClient implements ClientModInitializer {
                 Identifier.fromNamespaceAndPath("su35opt", "fps_counter"),
                 (graphics, deltaTracker) -> renderFps(graphics)
         );
+
+        ClientChunkEvents.CHUNK_LOAD.register((world, chunk) ->
+                SurfaceChunkCache.capture(world, chunk));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (!profileApplied) {
@@ -33,7 +37,6 @@ public final class LiquidVisualsClient implements ClientModInitializer {
         var options = client.options;
         boolean changed = false;
 
-        // Keep existing lower values; only reduce expensive settings when needed.
         if (options.renderDistance().get() > 12) {
             options.renderDistance().set(12);
             changed = true;
@@ -72,8 +75,9 @@ public final class LiquidVisualsClient implements ClientModInitializer {
         Minecraft client = Minecraft.getInstance();
         String label = "FPS " + client.getFps();
         int width = client.font.width(label) + 12;
-        graphics.fill(7, 7, 7 + width, 25, 0xB8141722);
-        graphics.fill(7, 7, 9, 25, 0xFF55D6A4);
-        graphics.drawString(client.font, label, 13, 12, 0xFFFFFFFF, false);
+        int left = (client.getWindow().getGuiScaledWidth() - width) / 2;
+        graphics.fill(left, 7, left + width, 25, 0xB8141722);
+        graphics.fill(left, 7, left + 2, 25, 0xFF55D6A4);
+        graphics.drawString(client.font, label, left + 6, 12, 0xFFFFFFFF, false);
     }
 }
