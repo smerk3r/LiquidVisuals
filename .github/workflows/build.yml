@@ -1,4 +1,4 @@
-name: Build LiquidVisuals
+name: Build SU-35 OPT
 
 on:
   push:
@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   build:
-    name: Build Minecraft 1.21.11 mod
+    name: Build SU-35 OPT for Minecraft 1.21.11
     runs-on: ubuntu-latest
     steps:
       - name: Checkout source
@@ -29,48 +29,26 @@ jobs:
       - name: Build remapped Fabric mod
         run: gradle --no-daemon clean build
       - name: Verify expected JAR exists
-        run: test -s build/libs/LiquidVisuals-1.21.11.jar
-      - name: Publish LiquidVisuals v3.0 release asset
+        run: test -s build/libs/SU-35-OPT-1.21.11.jar
+      - name: Publish SU-35 OPT v1.0 release
         if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v3.0
-          name: LiquidVisuals v3.0
+          tag_name: v1.0
+          name: SU-35 OPT v1.0
           body: |
-            ## LiquidVisuals v3.0
+            ## SU-35 OPT v1.0
             - Fabric mod for Minecraft 1.21.11
-            - Animated Liquid Glass GUI and HUD modules
-            - KeyStrokes, world clock, compass and totem counter
-            - Visual-only features; no cheats
-          files: build/libs/LiquidVisuals-1.21.11.jar
+            - Lightweight client performance profile
+            - Minimal FPS counter only
+            - No menu, decorative effects, or extra HUD modules
+          files: build/libs/SU-35-OPT-1.21.11.jar
           draft: false
           prerelease: false
           overwrite_files: true
-      - name: Publish LiquidVisuals v2.0 release and tag
-        if: github.ref == 'refs/heads/main'
-        uses: softprops/action-gh-release@v2
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
         with:
-          tag_name: v2.0
-          name: LiquidVisuals v2.0
-          body: |
-            ## LiquidVisuals v2.0
-            - Smooth animated Liquid Glass GUI
-            - Animated tabs, cards, toggles and click feedback
-            - Typing Hello intro animation
-            - Fabric for Minecraft 1.21.11
-            - Visual-only features; no cheats or gameplay hacks
-          files: build/libs/LiquidVisuals-1.21.11.jar
-          draft: false
-          prerelease: false
-          make_latest: true
-      - name: Upload single JAR to latest download
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: latest
-          name: LiquidVisuals Latest
-          body: "Latest automatically built LiquidVisuals mod for Fabric Minecraft 1.21.11. Download the single JAR asset below."
-          files: build/libs/LiquidVisuals-1.21.11.jar
-          draft: false
-          prerelease: true
-          make_latest: true
-          overwrite_files: true
+          name: SU-35-OPT-1.21.11
+          path: build/libs/SU-35-OPT-1.21.11.jar
+          if-no-files-found: error
