@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "id": "liquidvisuals",
+  "id": "su35opt",
   "version": "${version}",
-  "name": "LiquidVisuals",
-  "description": "Client-side visual effects and a polished settings GUI.",
+  "name": "SU-35 OPT",
+  "description": "Lightweight client performance profile with a minimal FPS counter.",
   "authors": ["smerk3r", "ItzRealJudelow", "ItzRealJudeloww"],
   "contact": {
     "sources": "https://github.com/smerk3r/LiquidVisuals"
