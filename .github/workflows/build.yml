@@ -22,10 +22,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Set up Gradle 9.2.1
+      - name: Set up Gradle 8.14.3
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '9.2.1'
+          gradle-version: '8.14.3'
       - name: Build remapped Fabric mod
         run: gradle --no-daemon clean build
       - name: Verify expected JAR exists
@@ -42,7 +42,7 @@ jobs:
           body: |
             ## SU-35 OPT v1.1
             - Fabric mod for Minecraft 1.21.11
-            - Sodium 0.8.15+ required
+            - Sodium 0.8.15+ required (install separately)
             - Liquidum local surface snapshot cache integrated
             - FPS counter centered at the top
           files: build/libs/SU-35-OPT-1.21.11.jar
