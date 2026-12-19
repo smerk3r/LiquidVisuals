@@ -1,35 +1,36 @@
-# SU-35 OPT 1.0.0
+# SU-35 OPT 1.1.0
 
-A lightweight client-side optimization mod for **Minecraft 1.21.11 + Fabric**.
+Client-side performance mod for **Minecraft 1.21.11 + Fabric**.
 
-## What it does
-- Applies a compact performance profile once when Minecraft starts.
-- Caps render distance at 12 chunks and simulation distance at 8 chunks when the current values are higher.
-- Reduces entity render distance scaling to 75% when it is higher.
-- Disables biome blending, chunk fade-in, ambient occlusion, and entity shadows.
-- Saves the changed video settings using Minecraft's normal options file.
-- Shows only a small FPS counter in-game.
+## Required dependencies
+- Fabric Loader 0.18.4 or newer
+- Fabric API for Minecraft 1.21.11
+- **Sodium 0.8.15 or newer** (required; installed separately)
 
-The mod has **no settings menu, keybinds, decorative effects, extra HUD modules, or gameplay automation**.
+## Included
+- Compact performance profile applied once at client startup.
+- FPS counter centered at the top of the screen.
+- Liquidum surface snapshot cache, ported into SU-35 OPT. Chunks are captured only after the client receives them; compact height/block snapshots are written asynchronously to `.minecraft/config/su35opt/cache/`.
+- No Liquidum second JAR, no settings menu, no keybinds, no decorative effects, and no gameplay automation.
 
-## Owners
-- smerk3r
-- ItzRealJudelow
-- ItzRealJudeloww
+## Important limits
+The cache is local metadata only. It does not replay or render distant/phantom chunks, increase server view distance, or make a server send chunks faster. The cache currently records surface height and top-block IDs for chunks already loaded by Minecraft.
+
+Entity/item occlusion culling and piston render caching are not enabled in this build. They need separate compatibility work and testing; piston optimization must never interfere with redstone or block updates. This release does not claim those features are implemented.
+
+FPS depends on hardware, resolution, shaders, world, and other mods. 500 FPS cannot be guaranteed; no benchmark result is claimed without a controlled test.
+
+## Install
+1. Install Fabric Loader for Minecraft 1.21.11.
+2. Install Fabric API for Minecraft 1.21.11.
+3. Install Sodium 0.8.15 or newer for Minecraft 1.21.11.
+4. Put only `SU-35-OPT-1.21.11.jar` into `.minecraft/mods`.
 
 ## Build
-Requirements: JDK 21 and Gradle 9.2.1.
+Requires JDK 21 and Gradle 9.2.1.
 
 ```bash
 gradle --no-daemon clean build
 ```
 
-The remapped Fabric mod is produced as `build/libs/SU-35-OPT-1.21.11.jar`.
-
-## Install
-1. Install Fabric Loader for Minecraft 1.21.11.
-2. Install Fabric API for Minecraft 1.21.11.
-3. Put `SU-35-OPT-1.21.11.jar` into `.minecraft/mods`.
-4. Launch the Fabric 1.21.11 profile.
-
-FPS gains depend on hardware, resolution, shaders, world, and other installed mods. No fixed FPS increase is guaranteed. The optimization profile lowers some visual settings to reduce rendering load.
+Output: `build/libs/SU-35-OPT-1.21.11.jar`.
