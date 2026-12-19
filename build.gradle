@@ -46,7 +46,7 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 jar {
-    from('LICENSE') { rename { "${it}_${project.base.archives_name.get()}" } }
+    from('LICENSE') { rename { "${it}_${project.base.archivesName.get()}" } }
 }
 
 tasks.named('remapJar') {
